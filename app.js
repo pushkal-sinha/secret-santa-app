@@ -205,8 +205,10 @@ document.querySelectorAll(".spark,.floating-note").forEach((item) => {
 
 // Verify a participant by matching their email to the registration row.
 let verifiedParticipantEmail = "";
+let verifiedParticipantCode = "";
 $("#assignment-lookup-form [name=email]").addEventListener("input", () => {
   verifiedParticipantEmail = "";
+  verifiedParticipantCode = "";
   $("#assignment-lookup-result").classList.add("hidden");
   $("#feedback-section").classList.add("hidden");
   $("#feedback-gate").classList.remove("hidden");
@@ -223,6 +225,7 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   const access_code = String(formData.get("access_code") || "").trim();
   if (!/^\d{4}$/.test(access_code)) { showMessage(message, "Enter your 4-digit registration code."); return; }
   verifiedParticipantEmail = "";
+  verifiedParticipantCode = "";
   resultBox.classList.add("hidden");
   $("#feedback-section").classList.add("hidden");
   $("#feedback-gate").classList.remove("hidden");
@@ -233,6 +236,7 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   try {
     const data = await api("/api/assignment-lookup", { method: "POST", body: JSON.stringify({ email, access_code }) });
     verifiedParticipantEmail = email;
+    verifiedParticipantCode = access_code;
     const recipient = data.recipient || {};
     $("#assignment-recipient").textContent = recipient.name || "Not provided";
     $("#assignment-address").textContent = recipient.address || "Not provided";
@@ -256,6 +260,7 @@ $("#feedback-form").addEventListener("submit", async (event) => {
   const form = event.currentTarget, button = $("#feedback-submit"), message = $("#feedback-message");
   const payload = Object.fromEntries(new FormData(form).entries());
   payload.email = verifiedParticipantEmail;
+  payload.access_code = verifiedParticipantCode;
   setBusy(button, true, "Saving your feedback…"); showMessage(message, "");
   try {
     await api("/api/feedback", { method: "POST", body: JSON.stringify(payload) });
