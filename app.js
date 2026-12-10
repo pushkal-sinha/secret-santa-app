@@ -32,7 +32,7 @@ async function api(path, options = {}) {
   return data;
 }
 function activateTab(which) {
-  const tabs = { join: ["join-tab", "join-panel"], match: ["match-tab", "match-panel"], admin: ["admin-tab", "admin-panel"] };
+  const tabs = { join: ["join-tab", "join-panel"], match: ["match-tab", "match-panel"], feedback: ["feedback-tab", "feedback-panel"], admin: ["admin-tab", "admin-panel"] };
   Object.entries(tabs).forEach(([key, ids]) => {
     const active = key === which;
     $("#"+ids[0]).classList.toggle("active", active);
@@ -61,6 +61,7 @@ document.querySelectorAll(".interest-chip").forEach((chip) => chip.addEventListe
 $("#participant-search")?.addEventListener("input", filterParticipants);
 $("#join-tab").addEventListener("click", () => activateTab("join"));
 $("#match-tab").addEventListener("click", () => activateTab("match"));
+$("#feedback-tab").addEventListener("click", () => activateTab("feedback"));
 $("#admin-tab").addEventListener("click", () => activateTab("admin"));
 $("#registration-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -208,6 +209,7 @@ $("#assignment-lookup-form [name=email]").addEventListener("input", () => {
   verifiedParticipantEmail = "";
   $("#assignment-lookup-result").classList.add("hidden");
   $("#feedback-section").classList.add("hidden");
+  $("#feedback-gate").classList.remove("hidden");
   $("#feedback-complete").classList.add("hidden");
   $("#feedback-form").classList.remove("hidden");
   showMessage($("#assignment-lookup-message"), "");
@@ -220,6 +222,7 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   verifiedParticipantEmail = "";
   resultBox.classList.add("hidden");
   $("#feedback-section").classList.add("hidden");
+  $("#feedback-gate").classList.remove("hidden");
   $("#feedback-complete").classList.add("hidden");
   $("#feedback-form").classList.remove("hidden");
   showMessage(message, "");
@@ -238,6 +241,7 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
       $("#feedback-form").classList.add("hidden");
       $("#feedback-complete").classList.remove("hidden");
     }
+    $("#feedback-gate").classList.add("hidden");
     $("#feedback-section").classList.remove("hidden");
     showMessage(message, "Email matched to your registration. Your match is ready, " + (data.name || "there") + ".", true);
   } catch (error) { showMessage(message, error.message); }
