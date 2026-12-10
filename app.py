@@ -18,22 +18,32 @@ logger = logging.getLogger("secret_santa")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
-:root { --cranberry:#a9283a; --cranberry-dark:#7f1d2d; --pine:#173f35; --cream:#fbf7f0; --ink:#27342f; --muted:#748078; }
-.stApp { background: radial-gradient(ellipse at 12% 0%, #f6e6df 0%, transparent 38%), linear-gradient(180deg,#fbf7f0 0%,#f7f3eb 100%); color:var(--ink); font-family:'DM Sans',sans-serif; }
+:root { --cranberry:#a32638; --cranberry-dark:#7d1c2b; --pine:#123d32; --pine2:#205344; --gold:#d7ad63; --cream:#fbf7ef; --ink:#28372f; }
+.stApp { background:radial-gradient(ellipse at 8% 0%,#f5e3dc 0%,transparent 34%),linear-gradient(180deg,#fcf8f1 0%,#f5f0e6 100%); color:var(--ink); font-family:'DM Sans',sans-serif; }
 [data-testid="stHeader"] { background:transparent; }
-.block-container { max-width:1120px; padding:2.2rem 2.2rem 3.5rem; }
-h1,h2,h3 { color:var(--pine); font-family:'Playfair Display',serif; letter-spacing:-.02em; }
-p, label, .stMarkdown { color:var(--ink); }
-.hero { position:relative; overflow:hidden; background:linear-gradient(115deg,#173f35 0%,#245748 58%,#a9283a 150%); border-radius:26px; padding:38px 42px; margin:0 0 28px; color:#fff; box-shadow:0 18px 44px rgba(23,63,53,.14); }
-.hero:after { content:'✳'; position:absolute; right:42px; top:-34px; font-size:190px; color:rgba(255,255,255,.08); transform:rotate(14deg); }
-.hero-kicker { color:#f4c9bd; text-transform:uppercase; letter-spacing:.19em; font-size:11px; font-weight:700; margin-bottom:12px; }
-.hero-title { color:#fff; font-family:'Playfair Display',serif; font-size:clamp(34px,5vw,54px); line-height:1.05; font-weight:700; margin:0 0 10px; }
-.hero-sub { color:#e8eee8; font-size:15px; max-width:540px; margin:0; }
-div[data-testid="stTabs"] button { font-weight:700; color:#65746b; padding:14px 18px; }
+.block-container { max-width:1120px; padding:1.6rem 2.1rem 3.2rem; }
+h1,h2,h3 { color:var(--pine); font-family:'Playfair Display',serif; letter-spacing:-.025em; }
+p,label,.stMarkdown { color:var(--ink); }
+.christmas-top { height:9px; margin:0 0 22px; border-radius:0 0 12px 12px; background:repeating-linear-gradient(90deg,#a32638 0 28px,#e4bd75 28px 40px,#17483b 40px 68px); opacity:.9; }
+.hero { position:relative; overflow:hidden; min-height:310px; border-radius:27px; padding:38px 42px; margin:0 0 24px; background:linear-gradient(112deg,#10392f 0%,#1d5141 58%,#7e2634 125%); box-shadow:0 20px 48px rgba(22,57,46,.18); color:white; }
+.hero:before { content:""; position:absolute; inset:0; opacity:.18; background-image:radial-gradient(#fff 1px,transparent 1px); background-size:23px 23px; mask-image:linear-gradient(90deg,transparent 0%,black 100%); }
+.hero-grid { position:relative; z-index:1; display:grid; grid-template-columns:1.05fr .95fr; gap:14px; align-items:center; min-height:230px; }
+.hero-copy { max-width:560px; }
+.hero-kicker { color:#f1c98e; text-transform:uppercase; letter-spacing:.2em; font-size:10px; font-weight:700; margin-bottom:14px; }
+.hero-title { color:#fff; font-family:'Playfair Display',serif; font-size:clamp(36px,5vw,58px); line-height:1.02; font-weight:700; margin:0 0 13px; }
+.hero-sub { color:#e7eee7; font-size:14px; line-height:1.7; max-width:465px; margin:0; }
+.hero-note { display:inline-flex; align-items:center; gap:8px; margin-top:21px; padding:9px 13px; border:1px solid rgba(245,218,169,.38); border-radius:30px; color:#f8e5c3; font-size:11px; letter-spacing:.04em; background:rgba(255,255,255,.07); }
+.hero-art { width:100%; max-width:410px; justify-self:end; filter:drop-shadow(0 15px 20px rgba(0,0,0,.17)); }
+.intro-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:0 0 28px; }
+.intro-item { display:flex; align-items:center; gap:12px; padding:14px 16px; background:rgba(255,255,255,.72); border:1px solid #e9dfd0; border-radius:15px; }
+.intro-icon { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:12px; background:#f5e8df; font-size:18px; }
+.intro-label { color:#244538; font-size:12px; font-weight:700; }
+.intro-sub { color:#81877e; font-size:10px; margin-top:2px; }
+div[data-testid="stTabs"] button { font-weight:700; color:#65746b; padding:13px 18px; }
 div[data-testid="stTabs"] button[aria-selected="true"] { color:var(--cranberry); border-bottom-color:var(--cranberry); }
-div[data-testid="stForm"] { background:rgba(255,255,255,.88); border:1px solid #e9e1d6; border-radius:20px; padding:24px 26px 18px; box-shadow:0 8px 28px rgba(56,45,32,.045); }
+div[data-testid="stForm"] { background:rgba(255,255,255,.92); border:1px solid #e9e1d6; border-radius:21px; padding:25px 27px 18px; box-shadow:0 10px 30px rgba(56,45,32,.055); }
 .stTextInput input,.stTextArea textarea { border-radius:11px; border:1px solid #dedbd2; background:#fffdfa; }
-.stTextInput input:focus,.stTextArea textarea:focus { border-color:#a9283a; box-shadow:0 0 0 1px #a9283a; }
+.stTextInput input:focus,.stTextArea textarea:focus { border-color:#a32638; box-shadow:0 0 0 1px #a32638; }
 .stTextInput label,.stTextArea label { font-weight:600; color:#35483e; }
 div.stButton>button,div[data-testid="stFormSubmitButton"] button { background:var(--cranberry); color:white; border:0; border-radius:11px; padding:.68rem 1.15rem; font-weight:700; min-height:46px; transition:all .18s ease; }
 div.stButton>button:hover,div[data-testid="stFormSubmitButton"] button:hover { background:var(--cranberry-dark); color:white; transform:translateY(-1px); box-shadow:0 7px 16px rgba(169,40,58,.18); }
@@ -44,9 +54,9 @@ div[data-testid="stMetricValue"] { color:var(--pine); font-family:'Playfair Disp
 div[data-testid="stAlert"] { border-radius:12px; }
 [data-testid="stDataFrame"] { border:1px solid #e9e1d6; border-radius:14px; overflow:hidden; }
 hr { border-color:#e7dfd3; }
-.footer-note { text-align:center; color:#7a847d; font-size:12px; padding:24px 0 0; }
+.footer-note { text-align:center; color:#7a847d; font-size:11px; padding:25px 0 0; }
 .section-intro { color:#758078; margin-top:-8px; margin-bottom:18px; }
-@media(max-width:700px) { .block-container{padding:1rem 1rem 2rem}.hero{padding:28px 24px;border-radius:19px}.hero:after{right:10px;font-size:130px}div[data-testid="stForm"]{padding:17px 15px 12px} }
+@media(max-width:720px) { .block-container{padding:1rem 1rem 2rem}.hero{padding:27px 23px;border-radius:20px}.hero-grid{grid-template-columns:1fr;min-height:auto}.hero-art{max-width:245px;margin:0 auto -10px}.hero-title{font-size:39px}.intro-strip{grid-template-columns:1fr;gap:8px}.intro-item{padding:10px 13px}div[data-testid="stForm"]{padding:17px 15px 12px} }
 </style>
 """, unsafe_allow_html=True)
 
@@ -116,10 +126,44 @@ def get_people(sheet):
 
 
 st.markdown("""
+<div class="christmas-top"></div>
 <div class="hero">
-  <div class="hero-kicker">The season of giving</div>
-  <div class="hero-title">A little mystery.<br> A lot of magic.</div>
-  <p class="hero-sub">Your Secret Santa exchange starts here. Add your details, share your wish list, and let the organiser take care of the surprise.</p>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div class="hero-kicker">✦ The most wonderful time of the year ✦</div>
+      <div class="hero-title">Give a little.<br>Feel a lot.</div>
+      <p class="hero-sub">A little mystery, a thoughtful surprise, and the joy of giving. Sign up for this year's Secret Santa and let the festive magic begin.</p>
+      <div class="hero-note">✧ &nbsp; GOOD GIFTS. GREAT MEMORIES. SECRET SMILES.</div>
+    </div>
+    <svg class="hero-art" viewBox="0 0 440 300" role="img" aria-label="Illustration of a decorated Christmas tree with wrapped presents">
+      <defs>
+        <linearGradient id="tree" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d9870"/><stop offset="1" stop-color="#174b3b"/></linearGradient>
+        <linearGradient id="giftRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e66c63"/><stop offset="1" stop-color="#a92d3c"/></linearGradient>
+        <linearGradient id="giftGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d28c"/><stop offset="1" stop-color="#c99b4d"/></linearGradient>
+      </defs>
+      <g fill="#fff2d6" opacity=".9"><circle cx="42" cy="40" r="2"/><circle cx="96" cy="78" r="1.7"/><circle cx="374" cy="45" r="2"/><circle cx="405" cy="110" r="1.6"/><circle cx="315" cy="22" r="1.5"/><circle cx="150" cy="25" r="1.4"/></g>
+      <path d="M223 18l8 17 18 2-13 12 4 18-17-9-16 9 3-18-13-12 18-2z" fill="#f5d58e" stroke="#ffedc7" stroke-width="1.5"/>
+      <path d="M223 62L159 145h38l-55 67h164l-55-67h38z" fill="url(#tree)" stroke="#82b88e" stroke-width="2"/>
+      <path d="M223 62L159 145h38l-55 67h164l-55-67h38z" fill="none" stroke="#b6d2a7" stroke-opacity=".38" stroke-width="2"/>
+      <rect x="209" y="211" width="28" height="34" rx="3" fill="#8e5738"/>
+      <path d="M177 127q46 26 92 0M158 173q65 31 130 0" fill="none" stroke="#f0d28f" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+      <g stroke="#f8dfaa" stroke-width="1.4">
+        <circle cx="191" cy="116" r="6" fill="#e7b45d"/><circle cx="246" cy="137" r="6" fill="#d75c59"/><circle cx="211" cy="164" r="6" fill="#e7b45d"/><circle cx="269" cy="184" r="6" fill="#d75c59"/><circle cx="177" cy="183" r="5" fill="#d75c59"/><circle cx="225" cy="92" r="5" fill="#e7b45d"/>
+      </g>
+      <g transform="translate(68 210)">
+        <rect x="0" y="25" width="94" height="57" rx="6" fill="url(#giftRed)"/><rect x="39" y="25" width="15" height="57" fill="#f2cf88"/><rect x="0" y="44" width="94" height="10" fill="#f2cf88"/><path d="M46 26C9 8 22 -4 39 9c6 5 8 12 8 17m0 0C42 4 72 -7 67 9c-2 9-14 14-21 17" fill="none" stroke="#f4d79c" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(278 220)">
+        <rect x="0" y="20" width="92" height="53" rx="6" fill="url(#giftGold)"/><rect x="38" y="20" width="14" height="53" fill="#a52b3a"/><rect x="0" y="39" width="92" height="9" fill="#a52b3a"/><path d="M45 21C10 2 23 -8 39 5c5 4 7 10 7 16m0 0C43 2 72 -7 67 7c-2 8-14 12-21 14" fill="none" stroke="#b53a45" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <g fill="#f6d58f"><path d="M45 151l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M383 167l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M327 72l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+    </svg>
+  </div>
+</div>
+<div class="intro-strip">
+  <div class="intro-item"><div class="intro-icon">🎄</div><div><div class="intro-label">Join the exchange</div><div class="intro-sub">Add your details and wish list</div></div></div>
+  <div class="intro-item"><div class="intro-icon">🎁</div><div><div class="intro-label">Get your secret match</div><div class="intro-sub">The organiser handles the draw</div></div></div>
+  <div class="intro-item"><div class="intro-icon">✨</div><div><div class="intro-label">Spread some cheer</div><div class="intro-sub">Your match arrives by email</div></div></div>
 </div>
 """, unsafe_allow_html=True)
 
