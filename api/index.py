@@ -1,0 +1,181 @@
+import base64, hashlib, hmac, json, logging, os, random, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse
+import gspread, requests
+from google.oauth2.service_account import Credentials
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("secret_santa_api")
+HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
+
+def env(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError("Missing server environment variable: " + name)
+    return value
+
+def get_sheet():
+    account = json.loads(env("GOOGLE_SERVICE_ACCOUNT_JSON"))
+    credentials = Credentials.from_service_account_info(account, scopes=["https://www.googleapis.com/auth/spreadsheets"])
+    sheet = gspread.authorize(credentials).open_by_key(env("GOOGLE_SHEET_ID")).sheet1
+    values = sheet.get_all_values()
+    if not values:
+        sheet.append_row(HEADERS)
+    elif values[0] != HEADERS:
+        raise RuntimeError("Google Sheet headers do not match the required columns")
+    return sheet
+
+def read_json(handler):
+    length = int(handler.headers.get("Content-Length", "0"))
+    if length < 1 or length > 100000:
+        raise ValueError("Invalid request body")
+    return json.loads(handler.rfile.read(length).decode("utf-8"))
+
+def token_for_admin():
+    secret = env("ADMIN_SESSION_SECRET").encode()
+    payload = json.dumps({"admin": True, "exp": int(time.time()) + 21600}, separators=(",", ":")).encode()
+    encoded = base64.urlsafe_b64encode(payload).decode().rstrip("=")
+    signature = hmac.new(secret, encoded.encode(), hashlib.sha256).digest()
+    signed = base64.urlsafe_b64encode(signature).decode().rstrip("=")
+    return encoded + "." + signed
+
+def is_admin(handler):
+    header = handler.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return False
+    try:
+        encoded, supplied = header[7:].split(".", 1)
+        expected = base64.urlsafe_b64encode(hmac.new(env("ADMIN_SESSION_SECRET").encode(), encoded.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+        if not hmac.compare_digest(expected, supplied):
+            return False
+        payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+        return payload.get("admin") is True and int(payload.get("exp", 0)) > int(time.time())
+    except Exception:
+        return False
+
+def send_assignment(person, recipient):
+    message = (
+        f"Hello {person['name']},\n\nYour Secret Santa recipient is:\n"
+        f"Name: {recipient['name']}\nDelivery address: {recipient['address'] or 'Not provided'}\n"
+        f"Interests: {recipient['interests'] or 'Not provided'}\nWishlist: {recipient['wishlist'] or 'Not provided'}\n"
+        f"Things to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\nPlease keep your assignment secret. Happy gifting!"
+    )
+    response = requests.post("https://api.resend.com/emails",
+        headers={"Authorization": "Bearer " + env("RESEND_API_KEY"), "Content-Type": "application/json"},
+        json={"from": env("RESEND_FROM"), "to": [person["email"]], "subject": "Your Secret Santa assignment", "text": message},
+        timeout=20)
+    if not response.ok:
+        raise RuntimeError("Resend returned HTTP " + str(response.status_code))
+
+def respond(handler, status, payload):
+    body = json.dumps(payload, ensure_ascii=False).encode()
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.send_header("Cache-Control", "no-store, max-age=0")
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+    handler.wfile.write(body)
+
+class handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        logger.info("HTTP %s %s", self.command, self.path.split("?")[0])
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/api/health":
+            return respond(self, 200, {"ok": True})
+        if path == "/api/admin/participants":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                people = get_sheet().get_all_records()
+                safe = [{key: p.get(key, "") for key in HEADERS[:6]} for p in people]
+                drawn = any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people)
+                return respond(self, 200, {"participants": safe, "drawn": drawn})
+            except Exception:
+                logger.exception("Could not load participant list")
+                return respond(self, 500, {"error": "Could not load the participant list."})
+        return respond(self, 404, {"error": "Not found."})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        try:
+            data = read_json(self)
+        except Exception:
+            return respond(self, 400, {"error": "Please provide valid form data."})
+
+        if path == "/api/register":
+            try:
+                name = str(data.get("name", "")).strip()
+                email = str(data.get("email", "")).strip().lower()
+                if not name or len(name) > 100 or "@" not in email or len(email) > 254:
+                    return respond(self, 400, {"error": "Enter your name and a valid email address."})
+                fields = {key: str(data.get(key, "")).strip()[:1000] for key in ["address", "interests", "wishlist", "avoid_gifts"]}
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if any(str(p.get("email", "")).strip().lower() == email for p in people):
+                    return respond(self, 409, {"error": "This email address is already registered."})
+                if any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
+                    return respond(self, 409, {"error": "Registration is closed because the draw has happened."})
+                sheet.append_row([name, email, fields["address"], fields["interests"], fields["wishlist"], fields["avoid_gifts"], "", ""], value_input_option="RAW")
+                logger.info("New participant registered")
+                return respond(self, 201, {"ok": True})
+            except Exception:
+                logger.exception("Registration failed")
+                return respond(self, 500, {"error": "Registration could not be saved. Please try again."})
+
+        if path == "/api/admin/login":
+            try:
+                supplied = str(data.get("password", ""))
+                if not hmac.compare_digest(supplied, env("ADMIN_PASSWORD")):
+                    return respond(self, 401, {"error": "That password isn't correct."})
+                return respond(self, 200, {"token": token_for_admin()})
+            except Exception:
+                logger.exception("Admin login configuration error")
+                return respond(self, 500, {"error": "Organiser login is not configured yet."})
+
+        if path == "/api/admin/draw":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if len(people) < 2:
+                    return respond(self, 400, {"error": "At least two people must register before the draw."})
+                if any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
+                    return respond(self, 409, {"error": "The draw has already been completed. A second draw is disabled."})
+                indices, receivers = list(range(len(people))), list(range(len(people)))
+                for _ in range(10000):
+                    random.shuffle(receivers)
+                    if all(i != receiver for i, receiver in enumerate(receivers)):
+                        break
+                else:
+                    return respond(self, 500, {"error": "Could not create a valid draw. Please try again."})
+                # Save every assignment in one sheet update before attempting any email.
+                updates = [[people[receivers[i]]["name"], "yes"] for i in indices]
+                sheet.update(range_name=f"G2:H{len(people) + 1}", values=updates)
+                logger.info("Draw saved before email delivery; participant_count=%d", len(people))
+                sent, failed = 0, []
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    futures = {pool.submit(send_assignment, people[i], people[receivers[i]]): i for i in indices}
+                    for future in as_completed(futures):
+                        index = futures[future]
+                        try:
+                            future.result()
+                            sent += 1
+                        except Exception:
+                            logger.exception("Assignment email failed for participant index %d", index)
+                            failed.append(people[index]["name"])
+                return respond(self, 200, {"ok": True, "total": len(people), "sent": sent, "failed": failed,
+                    "message": "The draw is saved. Do not run it again, even if some emails need attention."})
+            except Exception:
+                logger.exception("Draw operation failed")
+                return respond(self, 500, {"error": "The draw could not be completed. Check Vercel function logs before retrying."})
+        return respond(self, 404, {"error": "Not found."})
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Allow", "GET, POST, OPTIONS")
+        self.end_headers()
