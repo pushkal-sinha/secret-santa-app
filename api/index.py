@@ -41,7 +41,12 @@ def service_account_info():
 def get_sheet():
     account = service_account_info()
     credentials = Credentials.from_service_account_info(account, scopes=["https://www.googleapis.com/auth/spreadsheets"])
-    sheet = gspread.authorize(credentials).open_by_key(env("spreadsheet_id", "GOOGLE_SHEET_ID")).sheet1
+    try:
+        sheet = gspread.authorize(credentials).open_by_key(env("spreadsheet_id", "GOOGLE_SHEET_ID")).sheet1
+    except Exception as exc:
+        # Log the Google response without ever logging credentials or key material.
+        logger.error("Google Sheets connection failed (%s): %s", type(exc).__name__, str(exc)[:1200])
+        raise
     values = sheet.get_all_values()
     if not values:
         sheet.append_row(HEADERS)
