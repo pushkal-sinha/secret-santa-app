@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index?route=$1" }
+    { "source": "/api/:path*", "destination": "/api?route=$1" }
   ],
   "functions": {
     "api/index.py": { "maxDuration": 300 }
