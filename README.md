@@ -21,11 +21,11 @@ Python 3.10 or newer (Python 3.11 recommended).
 5. Run `streamlit run app.py`.
 
 ## Google Sheets setup
-1. Create a Google Cloud project and enable the Google Sheets API.
+1. Create a Google Cloud project and enable the Google Sheets API. The app opens the spreadsheet by ID, so it does not need to search Drive by spreadsheet title.
 2. Create a service account and download its JSON key.
 3. Create a Google spreadsheet and share it with the service-account email as an Editor.
 4. Copy the JSON key fields into the `gcp_service_account` section in Streamlit secrets.
-5. Set `app.spreadsheet_name` to the exact spreadsheet title.
+5. Copy the ID from the spreadsheet URL (the text between `/d/` and `/edit`) into `app.spreadsheet_id` in Streamlit secrets. The app opens the spreadsheet directly by ID.
 
 ## Resend email setup
 1. Create a Resend account and generate an API key with email-sending permission.
