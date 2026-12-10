@@ -255,32 +255,3 @@ footer span{color:#9fb9a8}
     will-change: auto !important;
   }
 }
-
-
-/* Final polish: keep the team identity unmistakable and reduce motion cost */
-.topbar{position:relative;z-index:10}
-.brand-group{display:flex;align-items:center;gap:12px;min-width:0;flex-shrink:0}
-.team-tag{
-  display:inline-flex!important;align-items:center;justify-content:center;
-  white-space:nowrap;flex:0 0 auto;visibility:visible;opacity:1;
-  padding:7px 11px;border:1px solid rgba(244,211,143,.72);
-  border-radius:999px;background:#f5d995;color:#173f35;
-  font:800 9px/1 "DM Sans",sans-serif;letter-spacing:1.35px;
-  box-shadow:0 2px 7px rgba(0,0,0,.12)
-}
-.topbar .team-tag b{color:#b6383e}
-@media(max-width:650px){
-  .brand-group{gap:8px}
-  .team-tag{font-size:8px;padding:6px 8px;letter-spacing:1px}
-}
-/* One restrained snowfall layer on desktop; touch devices remain animation-free. */
-.snow-two{display:none!important}
-.snow::after{display:none!important}
-.snow::before{animation:snowfallSmooth 42s linear infinite!important;filter:none!important;will-change:transform}
-.snow{opacity:.52!important}
-.tree-art{filter:none!important}
-@media(prefers-reduced-motion:reduce){
-  .snow::before{animation:none!important;will-change:auto!important}
-  html{scroll-behavior:auto!important}
-  *,*::before,*::after{transition:none!important;animation:none!important}
-}
