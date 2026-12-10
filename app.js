@@ -52,7 +52,8 @@ document.querySelectorAll(".interest-chip").forEach((chip) => chip.addEventListe
   interests.value = exists ? current.filter((item) => item.toLowerCase() !== value.toLowerCase()).join(", ") : [...current, value].join(", ");
   chip.classList.toggle("selected", !exists);
   chip.setAttribute("aria-pressed", String(!exists));
-  updateProfileProgress();
+  interests.dispatchEvent(new Event("input", { bubbles: true }));
+}));
 
 const feedbackToken = new URLSearchParams(window.location.search).get("feedback");
 if (feedbackToken) {
@@ -81,8 +82,6 @@ $("#feedback-form").addEventListener("submit", async (event) => {
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
-  interests.dispatchEvent(new Event("input", { bubbles: true }));
-}));
 $("#participant-search").addEventListener("input", filterParticipants);
 $("#join-tab").addEventListener("click", () => activateTab("join"));
 $("#admin-tab").addEventListener("click", () => activateTab("admin"));
