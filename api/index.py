@@ -29,6 +29,13 @@ def service_account_info():
     missing = [key for key in required_fields if key not in account]
     if missing:
         raise RuntimeError("Missing Google service account fields: " + ", ".join(missing))
+    # Vercel environment variables may contain the JSON-escaped PEM string.
+    # Convert literal newline escapes and remove accidental wrapping characters.
+    private_key = account["private_key"].strip().strip('"').strip("'")
+    private_key = private_key.replace("\\n", "\n").replace("\\r", "")
+    if private_key.startswith("\\\\-----BEGIN"):
+        private_key = private_key[1:]
+    account["private_key"] = private_key.strip()
     return account
 
 def get_sheet():
