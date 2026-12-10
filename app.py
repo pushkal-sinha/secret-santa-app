@@ -15,6 +15,25 @@ logging.basicConfig(
 )
 logger = logging.getLogger("secret_santa")
 
+@st.dialog("🎉 You're on the nice list!")
+def registration_success_dialog():
+    st.markdown("""
+    <div style="text-align:center;padding:8px 6px 14px">
+      <div style="font-size:62px;line-height:1.25">🎁</div>
+      <div style="font-family:'Baloo 2',cursive;font-size:25px;font-weight:800;color:#087f5b;margin:4px 0 8px">Registration complete!</div>
+      <div style="font-size:15px;line-height:1.65;color:#40594d">
+        Your name is on Santa's list. The organiser will email you
+        your secret match once the draw is complete.
+      </div>
+      <div style="display:inline-block;margin-top:15px;padding:9px 15px;border-radius:22px;background:#fff2c4;color:#9b4b28;font-weight:900;font-size:12px">
+        ✨ Keep it secret. Let the fun begin!
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+    if st.button("Wonderful! 🎄", use_container_width=True):
+        st.rerun()
+
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap');
@@ -229,7 +248,7 @@ with join_tab:
                     sheet.append_row([name.strip(), email.strip().lower(), address.strip(),
                                       interests.strip(), wishlist.strip(), avoid.strip(), "", ""])
                     logger.info("Participant registration saved successfully")
-                    st.success("Registration saved. The organiser will notify everyone after the draw.")
+                    registration_success_dialog()
             except Exception:
                 logger.exception("Participant registration failed while accessing Google Sheets")
                 st.error("Registration could not be saved. Please check the app logs.")
