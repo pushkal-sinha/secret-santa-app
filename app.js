@@ -124,3 +124,50 @@ function logout() { adminToken = ""; $("#admin-dashboard").classList.add("hidden
 $("#logout-button").addEventListener("click", logout);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("#success-modal").classList.add("hidden"); });
 updateProfileProgress();
+
+
+// Tiny, optional Christmas easter eggs. These are purely visual and never
+// touch registration data, admin credentials, or the Secret Santa draw.
+const secretToast = document.createElement("div");
+secretToast.className = "secret-toast";
+secretToast.setAttribute("role", "status");
+secretToast.setAttribute("aria-live", "polite");
+document.body.append(secretToast);
+let toastTimer;
+function showSecret(message) {
+  secretToast.textContent = message;
+  secretToast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => secretToast.classList.remove("show"), 2600);
+}
+let logoClicks = 0;
+let logoResetTimer;
+$(".brand")?.addEventListener("click", (event) => {
+  event.preventDefault();
+  logoClicks += 1;
+  clearTimeout(logoResetTimer);
+  logoResetTimer = setTimeout(() => { logoClicks = 0; }, 1800);
+  if (logoClicks >= 5) {
+    logoClicks = 0;
+    showSecret("You found Santa's secret workshop. Keep spreading the cheer!");
+  } else if (logoClicks === 1) {
+    showSecret("Psst… the logo has a little secret. ✦");
+  }
+});
+$(".tree-art")?.addEventListener("click", () => {
+  showSecret("Tree-t yourself! A little extra Christmas magic for you.");
+  $(".tree-art").classList.remove("tree-wiggle");
+  void $(".tree-art").offsetWidth;
+  $(".tree-art").classList.add("tree-wiggle");
+});
+document.querySelectorAll(".spark,.floating-note").forEach((item) => {
+  item.addEventListener("click", () => {
+    const messages = [
+      "A tiny sparkle for your day. ✨",
+      "Santa says: thoughtful gifts are the best gifts.",
+      "Secret mission: make someone smile.",
+      "Jingle all the way!"
+    ];
+    showSecret(messages[Math.floor(Math.random() * messages.length)]);
+  });
+});
