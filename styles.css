@@ -407,3 +407,7 @@ footer span{color:#9fb9a8}
 .popped-gift{position:fixed;z-index:101;left:0;top:0;font-size:25px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 3px #6a473655);animation:giftPop 1.15s cubic-bezier(.16,.75,.3,1) forwards}
 @keyframes giftPop{0%{opacity:0;transform:translate(0,0) scale(.35) rotate(-15deg)}12%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translate(var(--gift-x),var(--gift-y)) scale(1) rotate(var(--gift-rotate))}}
 @media(prefers-reduced-motion:reduce){.cute-tree.is-popping,.snow-shoveler.is-launching .santa-figure,.firework-rocket,.firework-burst i,.popped-gift{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* Reliable touch targets for the corner characters. */
+.cute-tree,.snow-shoveler{pointer-events:auto!important;cursor:pointer!important;z-index:9999!important;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cute-tree>*,.snow-shoveler>*{pointer-events:none}
