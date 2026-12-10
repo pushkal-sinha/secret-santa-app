@@ -272,6 +272,12 @@ class handler(BaseHTTPRequestHandler):
                 people = sheet.get_all_records()
                 if not people or not any(str(p.get("drawn", "")).lower() == "yes" for p in people):
                     return respond(self, 409, {"error": "Complete the draw before sending feedback invitations."})
+                # Also support draws completed before the feedback feature existed.
+                for row_number, person in enumerate(people, start=2):
+                    if str(person.get("drawn", "")).lower() == "yes" and not person.get("feedback_token"):
+                        person["feedback_token"] = secrets.token_urlsafe(32)
+                        sheet.update(range_name=f"I{row_number}", values=[[person["feedback_token"]]])
+                people = sheet.get_all_records()
                 pending = [(row, p) for row, p in enumerate(people, start=2) if p.get("feedback_token") and str(p.get("feedback_invite_sent", "")).lower() != "yes"]
                 sent, failed = 0, []
                 for row_number, person in pending:
