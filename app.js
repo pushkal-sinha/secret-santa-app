@@ -74,7 +74,7 @@ $("#registration-form").addEventListener("submit", async (event) => {
     return;
   }
   setBusy(button, true, "Adding you to the nice list…"); showMessage(message, "");
-  try { await api("/api/register", { method: "POST", body: JSON.stringify(payload) }); form.reset(); document.querySelectorAll(".interest-chip").forEach((chip) => { chip.classList.remove("selected"); chip.setAttribute("aria-pressed", "false"); }); updateProfileProgress(); $("#success-modal").classList.remove("hidden"); $("#close-modal").focus(); }
+  try { const result = await api("/api/register", { method: "POST", body: JSON.stringify(payload) }); $("#registration-code").textContent = result.access_code; form.reset(); document.querySelectorAll(".interest-chip").forEach((chip) => { chip.classList.remove("selected"); chip.setAttribute("aria-pressed", "false"); }); updateProfileProgress(); $("#success-modal").classList.remove("hidden"); $("#close-modal").focus(); }
   catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
@@ -101,7 +101,7 @@ async function loadParticipants() {
     people.forEach((person, index) => {
       const card = document.createElement("article"); card.className = "participant";
       const name = document.createElement("strong"); name.textContent = String(index + 1).padStart(2, "0") + "  " + (person.name || "Unnamed");
-      const email = document.createElement("small"); email.textContent = person.email || "";
+      const email = document.createElement("small"); email.textContent = (person.email || "") + (person.access_code ? " · Code: " + person.access_code : " · Code not assigned");
       const details = document.createElement("div"); details.className = "participant-details";
       details.textContent = [person.address && "Address: " + person.address, person.interests && "Loves: " + person.interests, person.wishlist && "Wishlist: " + person.wishlist, person.avoid_gifts && "Avoid: " + person.avoid_gifts].filter(Boolean).join(" · ");
       card.append(name, email); if (details.textContent) card.append(details); list.append(card);
@@ -123,7 +123,7 @@ $("#draw-button").addEventListener("click", async () => {
   try {
     const result = await api("/api/admin/draw", { method: "POST", body: JSON.stringify({ confirm: true }) });
     const failed = result.failed || [];
-    showMessage(message, "Draw saved. Participants can now enter their registered email on the home page to view their match.", true);
+    showMessage(message, "Draw saved. Participants can now enter their registered email and 4-digit code to view their match.", true);
     await loadParticipants();
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
@@ -218,7 +218,10 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget, button = $("#assignment-lookup-button");
   const message = $("#assignment-lookup-message"), resultBox = $("#assignment-lookup-result");
-  const email = String(new FormData(form).get("email") || "").trim().toLowerCase();
+  const formData = new FormData(form);
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const access_code = String(formData.get("access_code") || "").trim();
+  if (!/^\d{4}$/.test(access_code)) { showMessage(message, "Enter your 4-digit registration code."); return; }
   verifiedParticipantEmail = "";
   resultBox.classList.add("hidden");
   $("#feedback-section").classList.add("hidden");
@@ -228,7 +231,7 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   showMessage(message, "");
   setBusy(button, true, "Checking your registration…");
   try {
-    const data = await api("/api/assignment-lookup", { method: "POST", body: JSON.stringify({ email }) });
+    const data = await api("/api/assignment-lookup", { method: "POST", body: JSON.stringify({ email, access_code }) });
     verifiedParticipantEmail = email;
     const recipient = data.recipient || {};
     $("#assignment-recipient").textContent = recipient.name || "Not provided";
