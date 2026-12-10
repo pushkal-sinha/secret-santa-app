@@ -1,7 +1,7 @@
 import base64, hashlib, hmac, json, logging, os, random, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 import gspread, requests
 from google.oauth2.service_account import Credentials
 
@@ -83,7 +83,9 @@ class handler(BaseHTTPRequestHandler):
         logger.info("HTTP %s %s", self.command, self.path.split("?")[0])
 
     def do_GET(self):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        route = parse_qs(parsed.query).get("route", [""])[0]
+        path = "/api/" + route if route else parsed.path
         if path == "/api/health":
             return respond(self, 200, {"ok": True})
         if path == "/api/admin/participants":
