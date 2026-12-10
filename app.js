@@ -26,6 +26,12 @@ $("#registration-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget, button = form.querySelector('button[type="submit"]'), message = $("#registration-message");
   const payload = Object.fromEntries(new FormData(form).entries());
+  // Email is the participant's unique identifier: accept exactly one address.
+  payload.email = String(payload.email || "").trim().toLowerCase();
+  if (/[;,\s]/.test(payload.email) || !/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(payload.email)) {
+    showMessage(message, "Enter one valid email address only. Multiple email addresses aren't allowed.");
+    return;
+  }
   setBusy(button, true, "Adding you to the nice list…"); showMessage(message, "");
   try { await api("/api/register", { method: "POST", body: JSON.stringify(payload) }); form.reset(); $("#success-modal").classList.remove("hidden"); $("#close-modal").focus(); }
   catch (error) { showMessage(message, error.message); }
