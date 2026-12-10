@@ -48,7 +48,22 @@ def get_sheet():
         frames = traceback.extract_tb(exc.__traceback__)
         last_frame = frames[-1] if frames else None
         location = f"{last_frame.filename.rsplit('/', 1)[-1]}:{last_frame.lineno} in {last_frame.name}" if last_frame else "unknown"
-        logger.error("Google Sheets connection failed (%s) at %s: %s", type(exc).__name__, location, str(exc)[:500])
+        frame = exc.__traceback__
+        while frame and frame.tb_next:
+            frame = frame.tb_next
+        local_data = frame.tb_frame.f_locals if frame else {}
+        response_data = local_data.get("response_data")
+        response = local_data.get("response")
+        token_uri = account.get("token_uri", "")
+        from urllib.parse import urlparse
+        token_host = urlparse(token_uri).hostname or "invalid"
+        logger.error(
+            "Google Sheets connection failed (%s) at %s: %s; token_host=%s; response_data_type=%s; response_data_length=%s; response_status=%s",
+            type(exc).__name__, location, str(exc)[:300], token_host,
+            type(response_data).__name__ if response_data is not None else "missing",
+            len(response_data) if isinstance(response_data, (str, bytes, dict, list)) else "n/a",
+            getattr(response, "status", getattr(response, "status_code", "unknown"))
+        )
         raise
     values = sheet.get_all_values()
     if not values:
