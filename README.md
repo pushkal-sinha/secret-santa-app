@@ -10,6 +10,8 @@ A custom HTML/CSS/JavaScript Secret Santa site with a Python API, deployed as on
 - One-to-one assignments with no self-assignment.
 - Assignments are saved to Google Sheets before individual Resend emails are sent.
 - A permanent one-time draw safeguard.
+- Post-exchange feedback invitations with private, one-use participant links.
+- Feedback ratings for overall gift satisfaction, thoughtfulness, interest match and delivery, plus optional comments..
 
 ## Deploy to Vercel
 1. Import `pushkal-sinha/secret-santa-app` into Vercel and keep the project root at the repository root.
@@ -46,7 +48,9 @@ Do not put these values in HTML, JavaScript, or GitHub. Do not commit a populate
 
 ## Google Sheet
 Keep the existing worksheet and its exact first-row headers:
-`name,email,address,interests,wishlist,avoid_gifts,assigned_to,drawn`
+`name,email,address,interests,wishlist,avoid_gifts,assigned_to,drawn,feedback_token,feedback_invite_sent,feedback_submitted_at,gift_loved,gift_rating,thoughtfulness_rating,wishlist_match,delivery_rating,feedback_comments`.
+
+The API automatically appends the feedback columns to an existing sheet that still has the original eight headers.
 
 The Google service-account email must have Editor access to the spreadsheet. The Google Sheets API must be enabled in the Google Cloud project.
 
@@ -66,4 +70,6 @@ vercel dev
 - The draw is permanent. The API saves the complete assignment range in one Google Sheets update before attempting email delivery.
 - If some emails fail, the draw remains saved. Do not run the draw again; resolve the Resend sender/API issue and arrange delivery for the affected participants.
 - The app does not expose `assigned_to` values to the browser.
+- After everyone has received their gifts, the organiser can use **Send feedback invitations** in the dashboard. Each participant receives a private, one-use link; successful invitations are tracked so retries only target failed sends.
+- Feedback is accepted only for a valid invitation token, can be submitted once, and is saved in the participant's own Google Sheet row.
 - Keep the spreadsheet restricted to the organiser and service account. Participants receive only their own assignment by email.
