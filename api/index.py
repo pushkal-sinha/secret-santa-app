@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json, logging, os, random, re, time
+import base64, hashlib, hmac, json, logging, os, random, re, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -45,7 +45,10 @@ def get_sheet():
         sheet = gspread.authorize(credentials).open_by_key(env("spreadsheet_id", "GOOGLE_SHEET_ID")).sheet1
     except Exception as exc:
         # Log the Google response without ever logging credentials or key material.
-        logger.error("Google Sheets connection failed (%s): %s", type(exc).__name__, str(exc)[:1200])
+        frames = traceback.extract_tb(exc.__traceback__)
+        last_frame = frames[-1] if frames else None
+        location = f"{last_frame.filename.rsplit('/', 1)[-1]}:{last_frame.lineno} in {last_frame.name}" if last_frame else "unknown"
+        logger.error("Google Sheets connection failed (%s) at %s: %s", type(exc).__name__, location, str(exc)[:500])
         raise
     values = sheet.get_all_values()
     if not values:
