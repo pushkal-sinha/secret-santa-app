@@ -1,8 +1,10 @@
-import base64, hashlib, hmac, html, json, logging, os, random, re, secrets, time, traceback
+import base64, hashlib, hmac, html, json, logging, os, random, re, secrets, smtplib, ssl, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from email.message import EmailMessage
+from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
-import gspread, requests
+import gspread
 from google.oauth2.service_account import Credentials
 
 logging.basicConfig(level=logging.INFO)
@@ -132,6 +134,23 @@ def email_escape(value):
 def email_row(label, value):
     return f'<tr><td style="padding:11px 12px;border-bottom:1px solid #edf0e8;color:#728174;font-size:12px;width:34%;vertical-align:top">{label}</td><td style="padding:11px 12px;border-bottom:1px solid #edf0e8;color:#234b38;font-size:13px;line-height:1.55;font-weight:bold;white-space:pre-line">{email_escape(value)}</td></tr>'
 
+def send_email(to_address, subject, plain, html_body):
+    gmail_address = env("gmail_email", "GMAIL_EMAIL")
+    app_password = env("gmail_app_password", "GMAIL_APP_PASSWORD").replace(" ", "")
+    message = EmailMessage()
+    message["From"] = formataddr(("MerryMaker | SEU D2C", gmail_address))
+    message["To"] = to_address
+    message["Subject"] = subject
+    message.set_content(plain)
+    message.add_alternative(html_body, subtype="html")
+    context = ssl.create_default_context()
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=25) as server:
+        server.ehlo()
+        server.starttls(context=context)
+        server.ehlo()
+        server.login(gmail_address, app_password)
+        server.send_message(message)
+
 def send_assignment(person, recipient):
     name = email_escape(person["name"])
     content = f"""<p style="margin:0 0 8px;color:#607466;font-size:14px">Hello <strong style="color:#214d3a">{name}</strong>,</p>
@@ -142,13 +161,8 @@ def send_assignment(person, recipient):
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8ece3;border-radius:10px;overflow:hidden">{email_row("DELIVERY ADDRESS",recipient["address"])}{email_row("INTERESTS",recipient["interests"])}{email_row("WISHLIST",recipient["wishlist"])}{email_row("PLEASE AVOID",recipient["avoid_gifts"])}</table>
     <p style="margin:22px 0 0;padding:14px 16px;background:#edf5ed;border-radius:9px;color:#37634a;font-size:12px;line-height:1.6">🎁 <strong>Keep the surprise alive.</strong> Your match is just for you. Don't reveal it before the big exchange!</p>"""
     plain = f"Hello {person['name']},\n\nYour Secret Santa recipient is {recipient['name']}.\nDelivery address: {recipient['address'] or 'Not provided'}\nInterests: {recipient['interests'] or 'Not provided'}\nWishlist: {recipient['wishlist'] or 'Not provided'}\nThings to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\nPlease keep your assignment secret. Happy gifting!"
-    response = requests.post("https://api.resend.com/emails",
-        headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
-        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "🎁 Your SEU D2C Secret Santa match is here!", "text": plain,
-              "html": email_shell("Your Secret Santa match is here!", "A LITTLE CHRISTMAS SURPRISE", content, "Your private Secret Santa assignment from SEU D2C.")},
-        timeout=20)
-    if not response.ok:
-        raise RuntimeError("Resend returned HTTP " + str(response.status_code))
+    send_email(person["email"], "🎁 Your SEU D2C Secret Santa match is here!", plain,
+        email_shell("Your Secret Santa match is here!", "A LITTLE CHRISTMAS SURPRISE", content, "Your private Secret Santa assignment from SEU D2C."))
 
 def send_feedback_invite(person):
     base_url = os.environ.get("APP_URL", "https://secret-santa-app-self-51f3.vercel.app").strip().rstrip("/")
@@ -162,13 +176,8 @@ def send_feedback_invite(person):
     <div style="text-align:center;margin:26px 0"><a href="{html.escape(link, quote=True)}" style="display:inline-block;background:#c84949;color:#fff8ec;text-decoration:none;padding:15px 25px;border-radius:8px;font-size:13px;font-weight:bold">RATE MY GIFT &nbsp; ♥</a></div>
     <p style="margin:0;padding:13px 15px;background:#edf5ed;border-radius:9px;color:#37634a;font-size:11px;line-height:1.6">Your response is private and recorded for the organiser. This personal link can be used once.</p>"""
     plain = f"Hello {person['name']},\n\nThe gift exchange is complete! We'd love to hear how your gift went.\nShare a quick, private rating here: {link}\n\nYour feedback is recorded for the organiser. Thank you for being part of the exchange!"
-    response = requests.post("https://api.resend.com/emails",
-        headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
-        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "💝 SEU D2C: How did your Secret Santa gift go?", "text": plain,
-              "html": email_shell("Did your gift make you smile?", "THE GIFT REVIEW", content, "Share your Secret Santa gift feedback with SEU D2C.")},
-        timeout=20)
-    if not response.ok:
-        raise RuntimeError("Resend returned HTTP " + str(response.status_code))
+    send_email(person["email"], "💝 SEU D2C: How did your Secret Santa gift go?", plain,
+        email_shell("Did your gift make you smile?", "THE GIFT REVIEW", content, "Share your Secret Santa gift feedback with SEU D2C."))
 
 def respond(handler, status, payload):
     body = json.dumps(payload, ensure_ascii=False).encode()
