@@ -144,7 +144,7 @@ def email_shell(title, eyebrow, content, preheader):
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f4ee;padding:32px 12px"><tr><td align="center">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fffdf7;border-radius:18px;overflow:hidden;border:1px solid #e6e9df">
     <tr><td style="background:#123d2e;padding:30px 32px 26px;text-align:center">
-    <div style="font-size:12px;letter-spacing:4px;color:#f5d58d;font-weight:bold">✦ &nbsp; MERRYMAKER &nbsp; ✦</div>
+    <div style="font-size:12px;letter-spacing:4px;color:#f5d58d;font-weight:bold">✦ &nbsp; SECRET SANTA &nbsp; ✦</div>
     <div style="margin-top:12px;font-size:11px;letter-spacing:3px;color:#d5e6d9;font-weight:bold">SEU D2C</div>
     <div style="margin:20px auto 0;width:54px;height:3px;background:#d8ad61;border-radius:3px"></div>
     <h1 style="margin:18px 0 0;color:#fff8e9;font-size:28px;line-height:1.2">{title}</h1>
@@ -165,7 +165,7 @@ def send_email(to_address, subject, plain, html_body):
     gmail_address = env("gmail_email", "GMAIL_EMAIL")
     app_password = env("gmail_app_password", "GMAIL_APP_PASSWORD").replace(" ", "")
     message = EmailMessage()
-    message["From"] = formataddr(("MerryMaker | SEU D2C", gmail_address))
+    message["From"] = formataddr(("Secret Santa | SEU D2C", gmail_address))
     message["To"] = to_address
     message["Subject"] = subject
     message.set_content(plain)
