@@ -206,7 +206,6 @@ document.querySelectorAll(".spark,.floating-note").forEach((item) => {
 // Verify a participant by matching their email to the registration row.
 let verifiedParticipantEmail = "";
 let verifiedParticipantCode = "";
-$("#assignment-lookup-form [name=email], #assignment-lookup-form [name=access_code]").forEach?.(() => {});
 document.querySelectorAll("#assignment-lookup-form [name=email], #assignment-lookup-form [name=access_code]").forEach((field) => field.addEventListener("input", () => {
   verifiedParticipantEmail = "";
   verifiedParticipantCode = "";
