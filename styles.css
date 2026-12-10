@@ -317,14 +317,36 @@ footer span{color:#9fb9a8}
 .feedback-section select{height:48px;width:100%;border:1.5px solid #e8cfc2;border-radius:9px;background:#fff;padding:9px 11px;font:13px "DM Sans";color:#173c2d}
 .feedback-complete{padding:14px;border-radius:9px;background:#e5f4e7;color:#17603c;font-size:13px;font-weight:800}
 .feedback-admin{background:linear-gradient(115deg,#fff0e8,#e4f2e5 65%,#fff4d7)}
-/* Festive figures stay attached to the viewport while the page scrolls */
-.santa-parade{position:fixed;z-index:20;left:0;right:0;bottom:5px;height:48px;pointer-events:none;overflow:hidden}
-.santa-parade span{position:absolute;bottom:0;display:block;filter:drop-shadow(0 3px 2px #0005);font-size:30px;line-height:1;white-space:nowrap}
-.santa-walker{animation:santaWalk 19s linear infinite}
-.santa-one{left:-48px}
-.santa-two{left:-48px;bottom:2px;font-size:25px!important;animation-duration:27s;animation-delay:-11s}
-.santa-cart{left:-110px;font-size:27px!important;animation:santaSleigh 24s linear infinite;animation-delay:-6s}
-@keyframes santaWalk{from{transform:translateX(-55px)}to{transform:translateX(calc(100vw + 100px))}}
-@keyframes santaSleigh{from{transform:translateX(-130px)}to{transform:translateX(calc(100vw + 160px))}}
-@media(max-width:650px){.feedback-section{padding:16px}.feedback-section .feedback-ratings{grid-template-columns:1fr}.santa-parade{bottom:2px;height:40px}.santa-parade span{font-size:25px}}
-@media(prefers-reduced-motion:reduce){.santa-parade span{animation:none!important}.santa-one{left:12px}.santa-two{left:55px}.santa-cart{left:auto;right:10px}}
+
+/* Fourth-tab feedback flow */
+.feedback-gate{display:flex;align-items:center;gap:13px;max-width:560px;padding:18px 20px;border:1px dashed #d9c9aa;border-radius:13px;background:#fffaf0;color:#6d7769}
+.feedback-gate>span{font-size:24px}
+.feedback-gate p{margin:0;font-size:13px;line-height:1.6}
+#feedback-panel .feedback-section{margin-top:0;max-width:760px}
+#feedback-panel .feedback-section-heading{margin-bottom:15px}
+
+/* Small illustrated Santa shovelling snow, fixed to the viewport */
+.snow-shoveler{position:fixed;z-index:20;right:clamp(10px,4vw,48px);bottom:4px;width:104px;height:112px;pointer-events:none}
+.snow-pile{position:absolute;bottom:0;left:2px;width:100px;height:19px;border-radius:55% 55% 8px 8px;background:linear-gradient(180deg,#fff 0%,#e4f0ef 100%);box-shadow:0 -2px 8px #fff9}
+.santa-figure{position:absolute;left:8px;bottom:10px;width:84px;height:91px;transform-origin:50% 100%;animation:santaShovel 2.3s ease-in-out infinite}
+.santa-head{position:absolute;left:34px;top:17px;width:24px;height:23px;border-radius:50%;background:#f1c49b;border:1px solid #dba77e;z-index:3}
+.santa-head:after{content:"";position:absolute;left:-2px;bottom:-3px;width:27px;height:14px;background:#fff;border-radius:4px 4px 13px 13px}
+.santa-beard{position:absolute;left:4px;top:10px;width:16px;height:10px;border-radius:40% 40% 70% 70%;background:#fff;z-index:4}
+.santa-nose{position:absolute;left:10px;top:9px;width:5px;height:5px;border-radius:50%;background:#d77f69;z-index:5}
+.santa-hat{position:absolute;z-index:5;left:32px;top:5px;width:27px;height:17px;background:#c94e4b;border:2px solid #a83e3c;border-radius:15px 15px 3px 3px;transform:rotate(-9deg)}
+.santa-hat:before{content:"";position:absolute;left:1px;top:-7px;width:20px;height:13px;background:#c94e4b;border-radius:100% 0 0 0;transform:rotate(-22deg)}
+.santa-hat:after{content:"";position:absolute;right:-5px;top:-5px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #999}
+.santa-body{position:absolute;left:27px;top:39px;width:34px;height:34px;border-radius:12px 12px 7px 7px;background:#c94e4b;border:2px solid #a83e3c;z-index:2}
+.santa-body:after{content:"";position:absolute;left:12px;top:0;height:30px;width:5px;background:#fff;border-radius:4px}
+.santa-belt{position:absolute;left:0;top:19px;width:30px;height:5px;background:#332e29;border-top:1px solid #f0d38e;border-bottom:1px solid #f0d38e}
+.santa-arm{position:absolute;right:-7px;top:7px;width:22px;height:9px;border-radius:8px;background:#c94e4b;border:2px solid #a83e3c;transform:rotate(25deg);transform-origin:left center}
+.santa-leg{position:absolute;top:69px;width:10px;height:17px;border-radius:3px 3px 5px 5px;background:#2d3935;z-index:1}
+.santa-leg:after{content:"";position:absolute;bottom:-2px;width:15px;height:6px;background:#292e2c;border-radius:5px}
+.santa-leg-left{left:32px;transform:rotate(7deg)}
+.santa-leg-right{left:49px;transform:rotate(-8deg)}
+.santa-shovel{position:absolute;left:62px;top:32px;width:4px;height:55px;border-radius:3px;background:#9b7048;transform:rotate(31deg);transform-origin:top center;z-index:4;animation:shovelMove 2.3s ease-in-out infinite}
+.shovel-blade{position:absolute;bottom:-4px;left:-6px;width:16px;height:13px;border-radius:2px 2px 7px 7px;background:#b8c9c7;border:1px solid #829d9a}
+@keyframes santaShovel{0%,100%{transform:rotate(0) translateY(0)}45%{transform:rotate(-5deg) translateY(2px)}65%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes shovelMove{0%,100%{transform:rotate(31deg)}45%{transform:rotate(53deg)}65%{transform:rotate(18deg)}}
+@media(max-width:650px){.snow-shoveler{right:5px;bottom:1px;transform:scale(.82);transform-origin:bottom right}.feedback-gate{padding:14px}}
+@media(prefers-reduced-motion:reduce){.santa-figure,.santa-shovel{animation:none!important}}
