@@ -384,14 +384,16 @@ class handler(BaseHTTPRequestHandler):
                         break
                 else:
                     return respond(self, 500, {"error": "Could not create a valid draw. Please try again."})
-                # Save every assignment in one sheet update before attempting any email.
+                # Save every assignment before participants can look up their matches.
                 updates = []
-                assignment_keys = []
+                assignment_emails = []
                 for i in indices:
                     people[i]["feedback_token"] = secrets.token_urlsafe(32)
                     recipient = people[receivers[i]]
                     updates.append([recipient["name"], "yes", people[i]["feedback_token"], ""])
+                    assignment_emails.append([recipient["email"]])
                 sheet.update(range_name=f"G2:J{len(people) + 1}", values=updates)
+                sheet.update(range_name=f"S2:S{len(people) + 1}", values=assignment_emails)
                 logger.info("Draw saved before email delivery; participant_count=%d", len(people))
                 logger.info("Draw saved; email delivery skipped; participant_count=%d", len(people))
                 return respond(self, 200, {"ok": True, "total": len(people), "sent": 0, "failed": [],
