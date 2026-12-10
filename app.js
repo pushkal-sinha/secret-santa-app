@@ -53,6 +53,34 @@ document.querySelectorAll(".interest-chip").forEach((chip) => chip.addEventListe
   chip.classList.toggle("selected", !exists);
   chip.setAttribute("aria-pressed", String(!exists));
   updateProfileProgress();
+
+const feedbackToken = new URLSearchParams(window.location.search).get("feedback");
+if (feedbackToken) {
+  $("#feedback-modal").classList.remove("hidden");
+  $("#feedback-intro").textContent = "Checking your private feedback invitation…";
+  api("/api/feedback?token=" + encodeURIComponent(feedbackToken))
+    .then((result) => {
+      $("#feedback-intro").textContent = result.submitted ? "Your feedback has already been recorded. Thank you for taking part!" : "Hi " + result.name + "! Your honest feedback helps make the next exchange even better.";
+      if (result.submitted) $("#feedback-form").classList.add("hidden");
+    })
+    .catch((error) => {
+      $("#feedback-intro").textContent = error.message;
+      $("#feedback-form").classList.add("hidden");
+    });
+}
+$("#feedback-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget, button = $("#feedback-submit"), message = $("#feedback-message");
+  const payload = Object.fromEntries(new FormData(form).entries());
+  payload.token = feedbackToken;
+  setBusy(button, true, "Saving your feedback…"); showMessage(message, "");
+  try {
+    await api("/api/feedback", { method: "POST", body: JSON.stringify(payload) });
+    form.classList.add("hidden");
+    $("#feedback-intro").textContent = "Your feedback has been saved. Thank you for making this exchange special!";
+  } catch (error) { showMessage(message, error.message); }
+  finally { setBusy(button, false); }
+});
   interests.dispatchEvent(new Event("input", { bubbles: true }));
 }));
 $("#participant-search").addEventListener("input", filterParticipants);
@@ -90,6 +118,10 @@ async function loadParticipants() {
     const result = await api("/api/admin/participants"), people = result.participants || [];
     cachedParticipants = people;
     $("#participant-count").textContent = people.length; $("#draw-status").textContent = result.drawn ? "Complete" : "Not yet run"; list.replaceChildren();
+    $("#feedback-admin").classList.toggle("hidden", !result.drawn);
+    $("#feedback-progress").textContent = (result.feedback_submitted || 0) + " of " + (result.feedback_total || people.length) + " feedback forms received";
+    $("#feedback-invite-button").disabled = (result.feedback_invites_sent || 0) >= people.length;
+    $("#feedback-invite-button").querySelector("span").textContent = result.feedback_invites_sent ? "Send remaining invitations" : "Send feedback invitations";
     if (!people.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "No registrations yet. The nice list is waiting!"; list.append(empty); }
     people.forEach((person, index) => {
       const card = document.createElement("article"); card.className = "participant";
@@ -122,6 +154,17 @@ $("#draw-button").addEventListener("click", async () => {
 });
 function logout() { adminToken = ""; $("#admin-dashboard").classList.add("hidden"); $("#login-form").classList.remove("hidden"); $("#login-form").reset(); showMessage($("#login-message"), "You have signed out.", true); }
 $("#logout-button").addEventListener("click", logout);
+$("#feedback-invite-button").addEventListener("click", async () => {
+  if (!window.confirm("Send a private gift-feedback link to every participant who hasn't received one yet?")) return;
+  const button = $("#feedback-invite-button"), message = $("#feedback-admin-message");
+  setBusy(button, true, "Sending invitations…"); showMessage(message, "");
+  try {
+    const result = await api("/api/admin/feedback-invite", { method: "POST", body: JSON.stringify({ confirm: true }) });
+    showMessage(message, result.sent + " feedback invitation(s) sent." + (result.failed?.length ? " Failed: " + result.failed.join(", ") + ". You can retry safely." : ""), true);
+    await loadParticipants();
+  } catch (error) { showMessage(message, error.message); }
+  finally { setBusy(button, false); }
+});
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("#success-modal").classList.add("hidden"); });
 updateProfileProgress();
 
