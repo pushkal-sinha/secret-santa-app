@@ -1,5 +1,22 @@
 const $ = (s) => document.querySelector(s);
 let adminToken = "";
+let cachedParticipants = [];
+const profileFields = ["name", "email", "address", "interests", "wishlist", "avoid_gifts"];
+function updateProfileProgress() {
+  const form = $("#registration-form");
+  if (!form) return;
+  const values = Object.fromEntries(new FormData(form).entries());
+  const completed = profileFields.filter((key) => String(values[key] || "").trim().length > 0).length;
+  const percent = Math.round(completed / profileFields.length * 100);
+  $("#profile-progress-label").textContent = percent + "% complete";
+  $("#profile-progress-fill").style.width = percent + "%";
+  $("#profile-progress-hint").textContent = percent === 100 ? "Lovely! Your Secret Santa has plenty to work with." : completed === 0 ? "Add a few details to help your Secret Santa pick something lovely." : "Nice start! " + (profileFields.length - completed) + " little details left if you'd like to add them.";
+}
+function filterParticipants() {
+  const term = ($("#participant-search")?.value || "").trim().toLowerCase();
+  const cards = [...$("#participant-list").querySelectorAll(".participant")];
+  cards.forEach((card) => { card.hidden = !card.textContent.toLowerCase().includes(term); });
+}
 function showMessage(target, message, success = false) { target.textContent = message || ""; target.classList.toggle("success", success); }
 function setBusy(button, busy, label) {
   button.disabled = busy;
@@ -20,6 +37,25 @@ function activateTab(which) {
   $("#join-tab").setAttribute("aria-selected", String(join)); $("#admin-tab").setAttribute("aria-selected", String(!join));
   $("#join-panel").classList.toggle("hidden", !join); $("#admin-panel").classList.toggle("hidden", join);
 }
+$("#snow-toggle").addEventListener("click", () => {
+  const button = $("#snow-toggle"), active = button.getAttribute("aria-pressed") === "true";
+  button.setAttribute("aria-pressed", String(!active));
+  button.querySelector("span").textContent = active ? "Snowfall off" : "Snowfall on";
+  document.body.classList.toggle("snow-paused", active);
+});
+$("#registration-form").addEventListener("input", updateProfileProgress);
+document.querySelectorAll(".interest-chip").forEach((chip) => chip.addEventListener("click", () => {
+  const interests = $("#registration-form [name=interests]");
+  const value = chip.dataset.interest;
+  const current = interests.value.split(",").map((item) => item.trim()).filter(Boolean);
+  const exists = current.some((item) => item.toLowerCase() === value.toLowerCase());
+  interests.value = exists ? current.filter((item) => item.toLowerCase() !== value.toLowerCase()).join(", ") : [...current, value].join(", ");
+  chip.classList.toggle("selected", !exists);
+  chip.setAttribute("aria-pressed", String(!exists));
+  updateProfileProgress();
+  interests.dispatchEvent(new Event("input", { bubbles: true }));
+}));
+$("#participant-search").addEventListener("input", filterParticipants);
 $("#join-tab").addEventListener("click", () => activateTab("join"));
 $("#admin-tab").addEventListener("click", () => activateTab("admin"));
 $("#registration-form").addEventListener("submit", async (event) => {
@@ -33,7 +69,7 @@ $("#registration-form").addEventListener("submit", async (event) => {
     return;
   }
   setBusy(button, true, "Adding you to the nice list…"); showMessage(message, "");
-  try { await api("/api/register", { method: "POST", body: JSON.stringify(payload) }); form.reset(); $("#success-modal").classList.remove("hidden"); $("#close-modal").focus(); }
+  try { await api("/api/register", { method: "POST", body: JSON.stringify(payload) }); form.reset(); document.querySelectorAll(".interest-chip").forEach((chip) => { chip.classList.remove("selected"); chip.setAttribute("aria-pressed", "false"); }); updateProfileProgress(); $("#success-modal").classList.remove("hidden"); $("#close-modal").focus(); }
   catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
@@ -52,6 +88,7 @@ async function loadParticipants() {
   const list = $("#participant-list"); list.innerHTML = '<div class="empty-state">Checking Santa’s list…</div>';
   try {
     const result = await api("/api/admin/participants"), people = result.participants || [];
+    cachedParticipants = people;
     $("#participant-count").textContent = people.length; $("#draw-status").textContent = result.drawn ? "Complete" : "Not yet run"; list.replaceChildren();
     if (!people.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "No registrations yet. The nice list is waiting!"; list.append(empty); }
     people.forEach((person, index) => {
@@ -63,6 +100,7 @@ async function loadParticipants() {
       card.append(name, email); if (details.textContent) card.append(details); list.append(card);
     });
     $("#draw-area").classList.toggle("hidden", result.drawn || people.length === 0); $("#confirm-draw").checked = false; $("#draw-button").disabled = true;
+    filterParticipants();
     if (result.drawn) { const done = document.createElement("div"); done.className = "empty-state"; done.textContent = "The draw is complete. Assignments have been saved. A second draw is disabled."; list.append(done); }
   } catch (error) {
     list.replaceChildren(); const warning = document.createElement("div"); warning.className = "empty-state"; warning.textContent = error.message; list.append(warning);
@@ -84,3 +122,5 @@ $("#draw-button").addEventListener("click", async () => {
 });
 function logout() { adminToken = ""; $("#admin-dashboard").classList.add("hidden"); $("#login-form").classList.remove("hidden"); $("#login-form").reset(); showMessage($("#login-message"), "You have signed out.", true); }
 $("#logout-button").addEventListener("click", logout);
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("#success-modal").classList.add("hidden"); });
+updateProfileProgress();
