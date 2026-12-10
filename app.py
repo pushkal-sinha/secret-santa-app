@@ -43,9 +43,32 @@ div[data-testid="stTabs"]{background:rgba(255,255,255,.7);padding:7px;border:2px
 div[data-testid="stTabs"] button{font-weight:900;color:#65746b;padding:12px 18px;border-radius:12px}
 div[data-testid="stTabs"] button[aria-selected="true"]{color:#fff;background:#087f5b;border-radius:12px}
 div[data-testid="stForm"]{background:#fff;border:2px solid #f0dcae;border-radius:24px;padding:24px 26px 18px;box-shadow:0 7px 0 #f0dfc2,0 14px 28px rgba(75,64,38,.06)}
-.stTextInput input,.stTextArea textarea{border-radius:13px;border:2px solid #e9e3d6;background:#fffdf7}
-.stTextInput input:focus,.stTextArea textarea:focus{border-color:#07966a;box-shadow:0 0 0 1px #07966a}
-.stTextInput label,.stTextArea label{font-weight:900;color:#315b4b}
+/* Friendly, high-contrast form fields */
+div[data-testid="stTextInput"],div[data-testid="stTextArea"]{margin-bottom:13px}
+div[data-testid="stTextInput"] label,div[data-testid="stTextArea"] label{font-family:'Nunito',sans-serif!important;font-size:14px!important;font-weight:900!important;color:#245943!important;margin-bottom:7px}
+div[data-testid="stTextInput"] input,div[data-testid="stTextArea"] textarea{
+  width:100%;border:2px solid #d9e8dc!important;border-radius:15px!important;
+  background:#fbfff9!important;color:#243b32!important;
+  font-family:'Nunito',sans-serif!important;font-size:15px!important;font-weight:700!important;
+  padding:13px 15px!important;box-shadow:0 3px 0 rgba(8,127,91,.06)!important;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease
+}
+div[data-testid="stTextInput"] input{min-height:52px!important}
+div[data-testid="stTextArea"] textarea{min-height:100px!important;line-height:1.55!important}
+div[data-testid="stTextInput"] input::placeholder,div[data-testid="stTextArea"] textarea::placeholder{color:#91a39a!important;font-weight:600!important;opacity:1}
+div[data-testid="stTextInput"] input:focus,div[data-testid="stTextArea"] textarea:focus{
+  border-color:#07966a!important;background:#fff!important;
+  box-shadow:0 0 0 4px rgba(7,150,106,.13),0 3px 0 rgba(8,127,91,.08)!important
+}
+div[data-testid="stTextInput"] [data-baseweb="input"],div[data-testid="stTextArea"] [data-baseweb="textarea"]{border:0!important;background:transparent!important}
+div[data-testid="stTextInput"] [data-baseweb="input"]:focus-within,div[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within{box-shadow:none!important}
+div[data-testid="stTextInput"] [data-baseweb="input"] div{background:transparent!important}
+div[data-testid="stTextInput"] [data-baseweb="input"] input{background:transparent!important}
+div[data-testid="stTextArea"] textarea{resize:vertical!important}
+@media(max-width:720px){
+  div[data-testid="stTextInput"] input{min-height:54px!important;font-size:16px!important}
+  div[data-testid="stTextArea"] textarea{font-size:16px!important;min-height:112px!important}
+}
 div.stButton>button,div[data-testid="stFormSubmitButton"] button{background:#087f5b;color:white;border:0;border-radius:14px;padding:.72rem 1.2rem;font-weight:900;min-height:48px;box-shadow:0 5px 0 #055e43;transition:all .15s}
 div.stButton>button:hover,div[data-testid="stFormSubmitButton"] button:hover{background:#06694c;color:white;transform:translateY(-2px);box-shadow:0 7px 0 #055e43}
 div.stButton>button:disabled{background:#cfcfc8;color:#777;box-shadow:none}
