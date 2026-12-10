@@ -142,12 +142,12 @@ async function loadParticipants() {
 $("#refresh-button").addEventListener("click", loadParticipants);
 $("#confirm-draw").addEventListener("change", (event) => { $("#draw-button").disabled = !event.target.checked; });
 $("#draw-button").addEventListener("click", async () => {
-  if (!$("#confirm-draw").checked || !window.confirm("This draw is permanent. Save assignments and email everyone now?")) return;
+  if (!$("#confirm-draw").checked || !window.confirm("This draw is permanent. Save assignments and create private links for everyone?")) return;
   const button = $("#draw-button"), message = $("#draw-message"); setBusy(button, true, "Making the matches…"); showMessage(message, "");
   try {
     const result = await api("/api/admin/draw", { method: "POST", body: JSON.stringify({ confirm: true }) });
     const failed = result.failed || [];
-    showMessage(message, "Draw saved. " + result.sent + " of " + result.total + " emails accepted by Resend." + (failed.length ? " Email failed for: " + failed.join(", ") + ". Do not run the draw again." : ""), true);
+    showMessage(message, "Draw saved. No emails were sent. Create private assignment links to share each match.", true);
     await loadParticipants();
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
