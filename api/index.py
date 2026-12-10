@@ -19,11 +19,13 @@ def env(name, *fallback_names):
 def service_account_info():
     raw_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
     if raw_json:
-        return json.loads(raw_json)
+        account = json.loads(raw_json)
+        account["token_uri"] = "https://oauth2.googleapis.com/token"
+        return account
     # These are the core service-account fields. Certificate URL metadata is
     # optional and is not needed to authenticate to Google Sheets.
     required_fields = ["type", "project_id", "private_key_id", "private_key",
-                       "client_email", "client_id", "token_uri"]
+                       "client_email", "client_id"]
     optional_fields = ["auth_uri", "auth_provider_x509_cert_url", "client_x509_cert_url"]
     account = {key: os.environ[key] for key in required_fields + optional_fields if os.environ.get(key)}
     missing = [key for key in required_fields if key not in account]
@@ -36,6 +38,9 @@ def service_account_info():
     if private_key.startswith("\\") and private_key.lstrip("\\").startswith("-----BEGIN"):
         private_key = private_key.lstrip("\\")
     account["private_key"] = private_key.strip()
+    # Service-account JWTs must be exchanged at Google's OAuth token endpoint.
+    # Avoid a miscopied auth_uri (accounts.google.com) being used as token_uri.
+    account["token_uri"] = "https://oauth2.googleapis.com/token"
     return account
 
 def get_sheet():
