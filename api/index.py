@@ -13,7 +13,8 @@ BASE_HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gift
 FEEDBACK_HEADERS = ["feedback_token", "feedback_invite_sent", "feedback_submitted_at", "gift_loved", "gift_rating", "thoughtfulness_rating", "wishlist_match", "delivery_rating", "feedback_comments"]
 ASSIGNMENT_HEADERS = ["assignment_token", "assigned_to_email"]
 ACCESS_HEADERS = ["access_code"]
-HEADERS = BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS + ACCESS_HEADERS
+FEEDBACK_CONTROL_HEADERS = ["feedback_enabled"]
+HEADERS = BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS + ACCESS_HEADERS + FEEDBACK_CONTROL_HEADERS
 
 def env(name, *fallback_names):
     for key in (name, *fallback_names):
@@ -91,11 +92,14 @@ def get_sheet():
         sheet.update(range_name="S1", values=[["assigned_to_email"]])
     elif values[0] == BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS:
         sheet.update(range_name="T1", values=[ACCESS_HEADERS])
-    elif values[0] != HEADERS:
+    elif values[0] not in [HEADERS, BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS + ACCESS_HEADERS]:
         raise RuntimeError("Google Sheet headers do not match the required columns")
     current_headers = sheet.row_values(1)
     if len(current_headers) < 20 or current_headers[19] != "access_code":
         sheet.update(range_name="T1", values=[ACCESS_HEADERS])
+    current_headers = sheet.row_values(1)
+    if len(current_headers) < 21 or current_headers[20] != "feedback_enabled":
+        sheet.update(range_name="U1", values=[FEEDBACK_CONTROL_HEADERS])
     # Backfill codes for participants registered before this feature was added.
     existing = sheet.get_all_records()
     used_codes = {normalize_access_code(row.get("access_code", "")) for row in existing if str(row.get("access_code", "")).strip()}
@@ -226,6 +230,14 @@ class handler(BaseHTTPRequestHandler):
         path = "/api/" + route if route else parsed.path
         if path == "/api/health":
             return respond(self, 200, {"ok": True})
+        if path == "/api/feedback-status":
+            try:
+                people = get_sheet().get_all_records()
+                enabled = bool(people and str(people[0].get("feedback_enabled", "")).strip().lower() in ["yes", "true", "1"])
+                return respond(self, 200, {"enabled": enabled})
+            except Exception:
+                logger.exception("Could not load feedback availability")
+                return respond(self, 200, {"enabled": False})
         if path == "/api/feedback":
             token = parse_qs(parsed.query).get("token", [""])[0]
             if not token:
@@ -248,7 +260,8 @@ class handler(BaseHTTPRequestHandler):
                 drawn = any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people)
                 invites_sent = sum(1 for p in people if str(p.get("feedback_invite_sent", "")).lower() == "yes")
                 feedback_count = sum(1 for p in people if p.get("feedback_submitted_at"))
-                return respond(self, 200, {"participants": safe, "drawn": drawn,
+                feedback_enabled = bool(people and str(people[0].get("feedback_enabled", "")).strip().lower() in ["yes", "true", "1"])
+                return respond(self, 200, {"participants": safe, "drawn": drawn, "feedback_enabled": feedback_enabled,
                     "feedback_invites_sent": invites_sent, "feedback_submitted": feedback_count, "feedback_total": len(people)})
             except Exception:
                 logger.exception("Could not load participant list")
@@ -278,6 +291,7 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 404, {"error": "Email and registration code did not match. Check both details or contact the organiser if you have lost your code."})
                 if str(person.get("drawn", "")).strip().lower() != "yes":
                     return respond(self, 409, {"error": "The draw hasn't happened yet. Please check back after the organiser completes it."})
+                feedback_enabled = bool(people and str(people[0].get("feedback_enabled", "")).strip().lower() in ["yes", "true", "1"])
                 recipient_email = str(person.get("assigned_to_email", "")).strip().lower()
                 recipient = next((p for p in people if recipient_email and hmac.compare_digest(str(p.get("email", "")).strip().lower(), recipient_email)), None)
                 if not recipient:
@@ -290,6 +304,7 @@ class handler(BaseHTTPRequestHandler):
                 return respond(self, 200, {
                     "name": person.get("name", "there"),
                     "feedback_submitted": bool(person.get("feedback_submitted_at")),
+                    "feedback_enabled": feedback_enabled,
                     "recipient": {key: recipient.get(key, "") for key in ["name", "address", "interests", "wishlist", "avoid_gifts"]}
                 })
             except Exception:
@@ -310,6 +325,8 @@ class handler(BaseHTTPRequestHandler):
                     if hmac.compare_digest(str(p.get("email", "")).strip().lower(), email)), None)
                 if not match or not hmac.compare_digest(normalize_access_code(match[1].get("access_code", "")), access_code):
                     return respond(self, 404, {"error": "Email and registration code did not match. Verify both details in the match tab."})
+                if not people or str(people[0].get("feedback_enabled", "")).strip().lower() not in ["yes", "true", "1"]:
+                    return respond(self, 403, {"error": "Feedback is currently closed. Please check back when the organiser enables it."})
                 row_number, person = match
                 if str(person.get("drawn", "")).strip().lower() != "yes":
                     return respond(self, 409, {"error": "Feedback is available after the organiser completes the draw."})
@@ -376,6 +393,21 @@ class handler(BaseHTTPRequestHandler):
                 logger.exception("Admin login configuration error")
                 return respond(self, 500, {"error": "Organiser login is not configured yet."})
 
+        if path == "/api/admin/feedback-settings":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if not people or not any(str(person.get("drawn", "")).strip().lower() == "yes" for person in people):
+                    return respond(self, 409, {"error": "Complete the draw before enabling feedback."})
+                enabled = data.get("enabled") is True
+                sheet.update(range_name="U2", values=[["yes" if enabled else "no"]])
+                return respond(self, 200, {"ok": True, "enabled": enabled})
+            except Exception:
+                logger.exception("Could not update feedback availability")
+                return respond(self, 500, {"error": "Could not update feedback availability."})
+
         if path == "/api/admin/feedback-invite":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
@@ -417,6 +449,7 @@ class handler(BaseHTTPRequestHandler):
                 # Keep registrations (A:F), but clear assignments, draw flags,
                 # feedback invitations/responses, and assignment lookup data (G:S).
                 sheet.batch_clear([f"G2:S{len(people) + 1}"])
+                sheet.update(range_name="U2", values=[["no"]])
                 logger.warning("Draw reset by organiser; participant_count=%d", len(people))
                 return respond(self, 200, {
                     "ok": True,
