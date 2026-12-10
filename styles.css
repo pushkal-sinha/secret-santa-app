@@ -163,3 +163,27 @@ footer span{color:#9fb9a8}
 
 .tree-art.tree-wiggle{animation:treeWiggle .65s ease}
 @keyframes treeWiggle{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-3deg) scale(1.025)}45%{transform:rotate(3deg) scale(1.035)}70%{transform:rotate(-2deg) scale(1.02)}}
+
+
+/* Gift feedback experience */
+.feedback-admin{display:grid;gap:12px;padding:17px;margin:0 0 18px;background:linear-gradient(115deg,#fff0e8,#e4f2e5 65%,#fff4d7);border:1px solid #e9cbb9;border-radius:12px}
+.feedback-admin strong{display:block;margin:5px 0;color:#073f2d;font:600 18px Fredoka}
+.feedback-admin p{font-size:11px;line-height:1.5;color:#65796b;margin:4px 0 0}
+.feedback-admin .primary-button{max-width:100%}
+.feedback-admin .form-message{margin:0}
+.feedback-card{max-height:88vh;overflow:auto;text-align:left}
+.feedback-card h2,.feedback-card>.eyebrow,.feedback-card>.modal-gift,.feedback-card>.modal-confetti{text-align:center}
+.feedback-card h2{font-size:35px}
+.feedback-card>p{text-align:center}
+.feedback-choice{border:0;padding:0;margin:18px 0 20px;display:grid;gap:8px}
+.feedback-choice legend{font:700 13px "DM Sans";color:#164b34;margin-bottom:10px}
+.feedback-choice label{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #ead9c8;border-radius:9px;background:#fff}
+.feedback-choice input{accent-color:#e32636}
+.feedback-choice label:has(input:checked){border-color:#e32636;background:#fff1ec}
+.feedback-choice label span{font-size:12px;color:#315741;font-weight:700}
+.feedback-ratings{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.feedback-card .field{margin-bottom:12px}
+.feedback-card .field>span{font-size:11px}
+.feedback-card select{height:45px;width:100%;border:1.5px solid #e8cfc2;border-radius:9px;background:#fff;padding:8px 10px;font:12px "DM Sans";color:#173c2d}
+.feedback-card textarea{font:13px "DM Sans"}
+@media(max-width:650px){.feedback-ratings{grid-template-columns:1fr}.feedback-card{padding:23px 18px}.feedback-card h2{font-size:32px}}
