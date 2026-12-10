@@ -1,43 +1,54 @@
-# Secret Santa
+# MerryMaker — Secret Santa
 
-A simple Streamlit Secret Santa app for groups of 20–50 people.
+A custom HTML/CSS/JavaScript Secret Santa site with a Python API, deployed as one Vercel project.
 
 ## Features
-- Participant registration: name, email, delivery address, interests, wishlist and things not to gift.
-- Password-protected organiser area.
-- Only the organiser can run the draw; participants cannot generate assignments.
-- Each participant is assigned exactly one other participant; no self-assignments.
-- Assignments are saved in Google Sheets before individual email notifications are sent through Resend.
-- Red-and-white interface.
+- Responsive Christmas-themed participant registration.
+- Participant fields: name, email, delivery address, interests, wishlist and things not to gift.
+- Password-protected organiser dashboard.
+- Only the organiser can view registrations and initiate the draw.
+- One-to-one assignments with no self-assignment.
+- Assignments are saved to Google Sheets before individual Resend emails are sent.
+- A permanent one-time draw safeguard.
 
-## Requirements
-Python 3.10 or newer (Python 3.11 recommended).
+## Deploy to Vercel
+1. Push this repository to GitHub.
+2. In Vercel, choose Add New → Project, import pushkal-sinha/secret-santa-app, and keep the project root at the repository root.
+3. Vercel detects the static site and Python function in api/index.py. No build command is needed.
+4. Add the environment variables below under Project → Settings → Environment Variables for Production. Add Preview variables only if you intentionally want test deployments.
+5. Deploy. Your site will be available at the Vercel URL.
 
-## Run locally
-1. Clone this repository.
-2. Create and activate a virtual environment.
-3. Install dependencies: `pip install -r requirements.txt`.
-4. Create `.streamlit/secrets.toml` using `.streamlit/secrets.toml.example` as a template.
-5. Run `streamlit run app.py`.
+## Required Vercel environment variables
+- GOOGLE_SERVICE_ACCOUNT_JSON — complete Google service-account JSON key on one line.
+- GOOGLE_SHEET_ID — the ID between /d/ and /edit in your Google Sheet URL.
+- ADMIN_PASSWORD — a strong, unique organiser password.
+- ADMIN_SESSION_SECRET — a separate random secret, at least 32 characters.
+- RESEND_API_KEY — your Resend API key.
+- RESEND_FROM — a sender address verified in Resend.
 
-## Google Sheets setup
-1. Create a Google Cloud project and enable the Google Sheets API. The app opens the spreadsheet by ID, so it does not need to search Drive by spreadsheet title.
-2. Create a service account and download its JSON key.
-3. Create a Google spreadsheet and share it with the service-account email as an Editor.
-4. Copy the JSON key fields into the `gcp_service_account` section in Streamlit secrets.
-5. Copy the ID from the spreadsheet URL (the text between `/d/` and `/edit`) into `app.spreadsheet_id` in Streamlit secrets. The app opens the spreadsheet directly by ID.
+Do not put these values in HTML, JavaScript, or GitHub. Do not commit a populated .env file or participant data.
 
-## Resend email setup
-1. Create a Resend account and generate an API key with email-sending permission.
-2. Put the key in `email.resend_api_key` in Streamlit secrets. Never commit it to GitHub.
-3. Set `email.sender` to a sender address verified in Resend.
-4. Resend's onboarding sender is intended for testing and has recipient restrictions. To email all participants, verify a domain you control in Resend and use an address on that domain as the sender.
+Create a session secret locally with:
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 
-## Deploy
-Deploy this repository with Streamlit Community Cloud and add the secrets from your local `.streamlit/secrets.toml` in the app's **Advanced settings / Secrets** field.
+## Google Sheet
+Keep the existing worksheet and its exact first-row headers:
+name,email,address,interests,wishlist,avoid_gifts,assigned_to,drawn
 
-## Important
-- Never commit real credentials, participant data, or a populated spreadsheet.
-- Google Sheets is the persistent data store.
-- The draw is permanent in this starter. Back up the spreadsheet before running it.
-- The draw is saved before email delivery. If email delivery fails, assignments remain saved; do not rerun the draw. Resolve the sender/API issue and arrange secure delivery for affected participants.
+The Google service-account email must have Editor access to the spreadsheet. The Google Sheets API must be enabled in the Google Cloud project.
+
+## Resend
+Use a sender address verified in your Resend account. The onboarding@resend.dev sender is testing-only and recipient-restricted, so it is not suitable for a real group exchange.
+
+## Local development
+Install dependencies with pip install -r requirements.txt. Set the six environment variables listed above, then run the static frontend and Python API using Vercel CLI:
+npm i -g vercel
+vercel dev
+
+## Important behaviour and safety
+- The organiser password and Google/Resend credentials are checked only by the Python API. The browser never receives them.
+- The admin session is signed server-side and expires after six hours. It is held in page memory and is not persisted in browser storage.
+- The draw is permanent. The API saves the complete assignment range in one Google Sheets update before attempting email delivery.
+- If some emails fail, the draw remains saved. Do not run the draw again; resolve the Resend sender/API issue and arrange delivery for the affected participants.
+- The app does not expose assigned_to values to the browser.
+- Keep the spreadsheet restricted to the organiser and service account. Participants receive only their own assignment by email.
