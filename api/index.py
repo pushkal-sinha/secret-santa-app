@@ -12,7 +12,8 @@ logger = logging.getLogger("secret_santa_api")
 BASE_HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
 FEEDBACK_HEADERS = ["feedback_token", "feedback_invite_sent", "feedback_submitted_at", "gift_loved", "gift_rating", "thoughtfulness_rating", "wishlist_match", "delivery_rating", "feedback_comments"]
 ASSIGNMENT_HEADERS = ["assignment_token", "assigned_to_email"]
-HEADERS = BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS
+ACCESS_HEADERS = ["access_code"]
+HEADERS = BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS + ACCESS_HEADERS
 
 def env(name, *fallback_names):
     for key in (name, *fallback_names):
@@ -84,8 +85,22 @@ def get_sheet():
         sheet.update(range_name="R1:S1", values=[ASSIGNMENT_HEADERS])
     elif values[0] == BASE_HEADERS + FEEDBACK_HEADERS + ["assignment_token"]:
         sheet.update(range_name="S1", values=[["assigned_to_email"]])
+    elif values[0] == BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS:
+        sheet.update(range_name="T1", values=[ACCESS_HEADERS])
     elif values[0] != HEADERS:
         raise RuntimeError("Google Sheet headers do not match the required columns")
+    # Backfill codes for participants registered before this feature was added.
+    existing = sheet.get_all_records()
+    used_codes = {str(row.get("access_code", "")).strip() for row in existing if str(row.get("access_code", "")).strip()}
+    for row_number, person in enumerate(existing, start=2):
+        if not str(person.get("access_code", "")).strip():
+            if len(used_codes) >= 10000:
+                raise RuntimeError("No unique four-digit registration codes remain")
+            code = f"{secrets.randbelow(10000):04d}"
+            while code in used_codes:
+                code = f"{secrets.randbelow(10000):04d}"
+            sheet.update(range_name=f"T{row_number}", values=[[code]])
+            used_codes.add(code)
     return sheet
 
 def read_json(handler):
@@ -222,7 +237,7 @@ class handler(BaseHTTPRequestHandler):
                 return respond(self, 401, {"error": "Please sign in again."})
             try:
                 people = get_sheet().get_all_records()
-                safe = [{key: p.get(key, "") for key in HEADERS[:6]} for p in people]
+                safe = [{key: p.get(key, "") for key in HEADERS[:6] + ACCESS_HEADERS} for p in people]
                 drawn = any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people)
                 invites_sent = sum(1 for p in people if str(p.get("feedback_invite_sent", "")).lower() == "yes")
                 feedback_count = sum(1 for p in people if p.get("feedback_submitted_at"))
@@ -244,13 +259,16 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/api/assignment-lookup":
             email = str(data.get("email", "")).strip().lower()
+            access_code = str(data.get("access_code", "")).strip()
+            if not re.fullmatch(r"\d{4}", access_code):
+                return respond(self, 400, {"error": "Enter your 4-digit registration code."})
             if len(email) > 254 or not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", email):
                 return respond(self, 400, {"error": "Enter the same email address you used to register."})
             try:
                 people = get_sheet().get_all_records()
                 person = next((p for p in people if hmac.compare_digest(str(p.get("email", "")).strip().lower(), email)), None)
-                if not person:
-                    return respond(self, 404, {"error": "We couldn't find a registration with that email address."})
+                if not person or not hmac.compare_digest(str(person.get("access_code", "")).strip(), access_code):
+                    return respond(self, 404, {"error": "Email and registration code did not match. Check both details or contact the organiser if you have lost your code."})
                 if str(person.get("drawn", "")).strip().lower() != "yes":
                     return respond(self, 409, {"error": "The draw hasn't happened yet. Please check back after the organiser completes it."})
                 recipient_email = str(person.get("assigned_to_email", "")).strip().lower()
@@ -325,9 +343,15 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 409, {"error": "This email address is already registered. Each participant must use a unique email address."})
                 if any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
                     return respond(self, 409, {"error": "Registration is closed because the draw has happened."})
-                sheet.append_row([name, email, fields["address"], fields["interests"], fields["wishlist"], fields["avoid_gifts"], "", ""], value_input_option="RAW")
+                used_codes = {str(person.get("access_code", "")).strip() for person in people if str(person.get("access_code", "")).strip()}
+                if len(used_codes) >= 10000:
+                    return respond(self, 409, {"error": "No registration codes are available. Please contact the organiser."})
+                access_code = f"{secrets.randbelow(10000):04d}"
+                while access_code in used_codes:
+                    access_code = f"{secrets.randbelow(10000):04d}"
+                sheet.append_row([name, email, fields["address"], fields["interests"], fields["wishlist"], fields["avoid_gifts"], "", "", "", "", "", "", "", "", "", "", "", "", "", access_code], value_input_option="RAW")
                 logger.info("New participant registered")
-                return respond(self, 201, {"ok": True})
+                return respond(self, 201, {"ok": True, "access_code": access_code})
             except Exception:
                 logger.exception("Registration failed")
                 return respond(self, 500, {"error": "Registration could not be saved. Please try again."})
