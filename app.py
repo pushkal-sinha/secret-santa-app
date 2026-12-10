@@ -37,8 +37,8 @@ def get_sheet():
             service_account,
             scopes=["https://www.googleapis.com/auth/spreadsheets"])
         client = gspread.authorize(credentials)
-        spreadsheet_name = st.secrets["app"]["spreadsheet_name"]
-        sheet = client.open(spreadsheet_name).sheet1
+        spreadsheet_id = st.secrets["app"]["spreadsheet_id"].strip()
+        sheet = client.open_by_key(spreadsheet_id).sheet1
         logger.info("Google Sheets connection successful; worksheet opened")
         if not sheet.get_all_values():
             sheet.append_row(HEADERS)
@@ -97,7 +97,7 @@ try:
     sheet = get_sheet()
 except Exception:
     st.error("Could not connect to Google Sheets. Open Manage app → Logs for the detailed error.")
-    st.info("Check that the Google Sheets API is enabled, the service-account email has Editor access, and Streamlit Secrets contain the complete [gcp_service_account] section.")
+    st.info("Check that the Spreadsheet ID is correct, the service-account email has Editor access, and Streamlit Secrets contain the complete [gcp_service_account] section.")
     st.stop()
 
 join_tab, admin_tab = st.tabs(["Join the exchange", "Organiser"])
