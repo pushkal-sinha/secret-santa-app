@@ -127,7 +127,7 @@ def send_feedback_invite(person):
     base_url = os.environ.get("APP_URL", "https://secret-santa-app-self-51f3.vercel.app").strip().rstrip("/")
     link = base_url + "/?feedback=" + person["feedback_token"]
     message = (
-        f"Hello {person['name']},\\n\\nThe gift exchange is complete! We'd love to hear how your gift went.\\n"
+        f"Hello {person['name']},\n\nThe gift exchange is complete! We'd love to hear how your gift went.\n"
         f"Share a quick, private rating here: {link}\\n\\n"
         "Your feedback is recorded for the organiser and won't reveal anyone else's responses.\\n"
         "Thank you for being part of the exchange!"
