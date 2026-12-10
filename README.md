@@ -1,4 +1,4 @@
-# MerryMaker — Secret Santa
+# Secret Santa — Secret Santa
 
 A custom HTML/CSS/JavaScript Secret Santa site with a Python API, deployed as one Vercel project.
 
