@@ -119,6 +119,7 @@ async function loadParticipants() {
     cachedParticipants = people;
     $("#participant-count").textContent = people.length; $("#draw-status").textContent = result.drawn ? "Complete" : "Not yet run"; list.replaceChildren();
     $("#feedback-admin").classList.toggle("hidden", !result.drawn);
+    $("#assignment-links-admin").classList.toggle("hidden", !result.drawn);
     $("#feedback-progress").textContent = (result.feedback_submitted || 0) + " of " + (result.feedback_total || people.length) + " feedback forms received";
     $("#feedback-invite-button").disabled = (result.feedback_invites_sent || 0) >= people.length;
     $("#feedback-invite-button").querySelector("span").textContent = result.feedback_invites_sent ? "Send remaining invitations" : "Send feedback invitations";
