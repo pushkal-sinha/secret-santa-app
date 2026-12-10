@@ -116,7 +116,9 @@ class handler(BaseHTTPRequestHandler):
         return respond(self, 404, {"error": "Not found."})
 
     def do_POST(self):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        route = parse_qs(parsed.query).get("route", [""])[0]
+        path = "/api/" + route if route else parsed.path
         try:
             data = read_json(self)
         except Exception:
