@@ -6,7 +6,7 @@ import requests
 import streamlit as st
 from google.oauth2.service_account import Credentials
 
-st.set_page_config(page_title="Secret Santa", page_icon="🎅", layout="centered")
+st.set_page_config(page_title="Secret Santa", page_icon="🎅", layout="wide")
 
 # Streamlit Cloud exposes these messages under Manage app -> Logs.
 logging.basicConfig(
@@ -17,11 +17,36 @@ logger = logging.getLogger("secret_santa")
 
 st.markdown("""
 <style>
-.stApp {background:#fffafa;color:#421b1b}
-h1,h2,h3 {color:#a51f2b}
-div.stButton>button {background:#b51f2e;color:white;border:0;border-radius:9px}
-div.stButton>button:hover {background:#8f1723;color:white}
-[data-testid="stSidebar"] {background:#fff0f0}
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
+:root { --cranberry:#a9283a; --cranberry-dark:#7f1d2d; --pine:#173f35; --cream:#fbf7f0; --ink:#27342f; --muted:#748078; }
+.stApp { background: radial-gradient(ellipse at 12% 0%, #f6e6df 0%, transparent 38%), linear-gradient(180deg,#fbf7f0 0%,#f7f3eb 100%); color:var(--ink); font-family:'DM Sans',sans-serif; }
+[data-testid="stHeader"] { background:transparent; }
+.block-container { max-width:1120px; padding:2.2rem 2.2rem 3.5rem; }
+h1,h2,h3 { color:var(--pine); font-family:'Playfair Display',serif; letter-spacing:-.02em; }
+p, label, .stMarkdown { color:var(--ink); }
+.hero { position:relative; overflow:hidden; background:linear-gradient(115deg,#173f35 0%,#245748 58%,#a9283a 150%); border-radius:26px; padding:38px 42px; margin:0 0 28px; color:#fff; box-shadow:0 18px 44px rgba(23,63,53,.14); }
+.hero:after { content:'✳'; position:absolute; right:42px; top:-34px; font-size:190px; color:rgba(255,255,255,.08); transform:rotate(14deg); }
+.hero-kicker { color:#f4c9bd; text-transform:uppercase; letter-spacing:.19em; font-size:11px; font-weight:700; margin-bottom:12px; }
+.hero-title { color:#fff; font-family:'Playfair Display',serif; font-size:clamp(34px,5vw,54px); line-height:1.05; font-weight:700; margin:0 0 10px; }
+.hero-sub { color:#e8eee8; font-size:15px; max-width:540px; margin:0; }
+div[data-testid="stTabs"] button { font-weight:700; color:#65746b; padding:14px 18px; }
+div[data-testid="stTabs"] button[aria-selected="true"] { color:var(--cranberry); border-bottom-color:var(--cranberry); }
+div[data-testid="stForm"] { background:rgba(255,255,255,.88); border:1px solid #e9e1d6; border-radius:20px; padding:24px 26px 18px; box-shadow:0 8px 28px rgba(56,45,32,.045); }
+.stTextInput input,.stTextArea textarea { border-radius:11px; border:1px solid #dedbd2; background:#fffdfa; }
+.stTextInput input:focus,.stTextArea textarea:focus { border-color:#a9283a; box-shadow:0 0 0 1px #a9283a; }
+.stTextInput label,.stTextArea label { font-weight:600; color:#35483e; }
+div.stButton>button,div[data-testid="stFormSubmitButton"] button { background:var(--cranberry); color:white; border:0; border-radius:11px; padding:.68rem 1.15rem; font-weight:700; min-height:46px; transition:all .18s ease; }
+div.stButton>button:hover,div[data-testid="stFormSubmitButton"] button:hover { background:var(--cranberry-dark); color:white; transform:translateY(-1px); box-shadow:0 7px 16px rgba(169,40,58,.18); }
+div.stButton>button:disabled { background:#d9d1c9; color:#777; }
+div[data-testid="stMetric"] { background:white; border:1px solid #e9e1d6; border-radius:16px; padding:18px 20px; box-shadow:0 6px 18px rgba(56,45,32,.04); }
+div[data-testid="stMetricLabel"] { color:#68776d; font-weight:600; }
+div[data-testid="stMetricValue"] { color:var(--pine); font-family:'Playfair Display',serif; }
+div[data-testid="stAlert"] { border-radius:12px; }
+[data-testid="stDataFrame"] { border:1px solid #e9e1d6; border-radius:14px; overflow:hidden; }
+hr { border-color:#e7dfd3; }
+.footer-note { text-align:center; color:#7a847d; font-size:12px; padding:24px 0 0; }
+.section-intro { color:#758078; margin-top:-8px; margin-bottom:18px; }
+@media(max-width:700px) { .block-container{padding:1rem 1rem 2rem}.hero{padding:28px 24px;border-radius:19px}.hero:after{right:10px;font-size:130px}div[data-testid="stForm"]{padding:17px 15px 12px} }
 </style>
 """, unsafe_allow_html=True)
 
@@ -90,8 +115,13 @@ def get_people(sheet):
     return people
 
 
-st.title("Secret Santa")
-st.caption("A little holiday magic, organised simply.")
+st.markdown("""
+<div class="hero">
+  <div class="hero-kicker">The season of giving</div>
+  <div class="hero-title">A little mystery.<br> A lot of magic.</div>
+  <p class="hero-sub">Your Secret Santa exchange starts here. Add your details, share your wish list, and let the organiser take care of the surprise.</p>
+</div>
+""", unsafe_allow_html=True)
 
 try:
     sheet = get_sheet()
@@ -100,18 +130,26 @@ except Exception:
     st.info("Check that the Spreadsheet ID is correct, the service-account email has Editor access, and Streamlit Secrets contain the complete [gcp_service_account] section.")
     st.stop()
 
-join_tab, admin_tab = st.tabs(["Join the exchange", "Organiser"])
+join_tab, admin_tab = st.tabs(["🎁  Join the exchange", "🔐  Organiser"])
 
 with join_tab:
-    st.subheader("Participant registration")
+    st.subheader("Join the gift exchange")
+    st.markdown('<p class="section-intro">Tell us a little about yourself so your Secret Santa can choose something thoughtful.</p>', unsafe_allow_html=True)
     with st.form("registration", clear_on_submit=True):
-        name = st.text_input("Full name *")
-        email = st.text_input("Email address *")
-        address = st.text_area("Delivery address")
-        interests = st.text_area("Hobbies and interests")
-        wishlist = st.text_area("Gift ideas / wishlist")
-        avoid = st.text_area("What not to gift")
-        submit = st.form_submit_button("Register")
+        identity_col, email_col = st.columns(2)
+        with identity_col:
+            name = st.text_input("Your name *", placeholder="e.g. Alex Morgan")
+        with email_col:
+            email = st.text_input("Email address *", placeholder="you@example.com")
+        address = st.text_area("Delivery address", placeholder="Where should your gift be delivered?", height=90)
+        interests_col, wishlist_col = st.columns(2)
+        with interests_col:
+            interests = st.text_area("A few things you love", placeholder="Books, coffee, running, music…", height=115)
+        with wishlist_col:
+            wishlist = st.text_area("Gift ideas / wishlist", placeholder="Anything you've been wanting?", height=115)
+        avoid = st.text_area("Please don't gift me…", placeholder="Things you'd prefer to avoid (optional)", height=90)
+        st.caption("Your details are shared only with the organiser and your assigned Secret Santa.")
+        submit = st.form_submit_button("✨  Save my registration", use_container_width=True)
     if submit:
         if not name.strip() or "@" not in email or "." not in email.split("@")[-1]:
             st.error("Enter your name and a valid email address.")
@@ -132,8 +170,9 @@ with join_tab:
                 st.error("Registration could not be saved. Please check the app logs.")
 
 with admin_tab:
-    st.subheader("Organiser controls")
-    password = st.text_input("Admin password", type="password")
+    st.subheader("Organiser dashboard")
+    st.markdown('<p class="section-intro">Sign in to review registrations and run the one-time draw.</p>', unsafe_allow_html=True)
+    password = st.text_input("Admin password", type="password", placeholder="Enter organiser password")
     expected = st.secrets.get("admin", {}).get("password", "")
     if password and expected and password == expected:
         try:
@@ -197,4 +236,4 @@ with admin_tab:
         logger.warning("An incorrect organiser password was entered")
         st.error("Incorrect admin password.")
 
-st.caption("Only the organiser can run the draw. Each participant receives only their own assignment by email.")
+st.markdown('<div class="footer-note">Made for sharing a little joy · Only the organiser can run the draw · Each participant receives only their own assignment</div>', unsafe_allow_html=True)
