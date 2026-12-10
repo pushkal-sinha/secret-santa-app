@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json, logging, os, random, re, secrets, time, traceback
+import base64, hashlib, hmac, html, json, logging, os, random, re, secrets, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -109,16 +109,43 @@ def is_admin(handler):
     except Exception:
         return False
 
+def email_shell(title, eyebrow, content, preheader):
+    return f"""<!doctype html><html><body style="margin:0;padding:0;background:#f1f4ee;font-family:Arial,Helvetica,sans-serif;color:#203f32">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0">{preheader}</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f4ee;padding:32px 12px"><tr><td align="center">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fffdf7;border-radius:18px;overflow:hidden;border:1px solid #e6e9df">
+    <tr><td style="background:#123d2e;padding:30px 32px 26px;text-align:center">
+    <div style="font-size:12px;letter-spacing:4px;color:#f5d58d;font-weight:bold">✦ &nbsp; MERRYMAKER &nbsp; ✦</div>
+    <div style="margin-top:12px;font-size:11px;letter-spacing:3px;color:#d5e6d9;font-weight:bold">SEU D2C</div>
+    <div style="margin:20px auto 0;width:54px;height:3px;background:#d8ad61;border-radius:3px"></div>
+    <h1 style="margin:18px 0 0;color:#fff8e9;font-size:28px;line-height:1.2">{title}</h1>
+    <p style="margin:9px 0 0;color:#f2d99f;font-size:10px;letter-spacing:2px;font-weight:bold">{eyebrow}</p>
+    </td></tr><tr><td style="padding:30px 32px 34px">{content}</td></tr>
+    <tr><td style="background:#f8f2e6;padding:20px 28px;text-align:center;border-top:1px solid #eee4d2">
+    <div style="font-size:12px;color:#315744;font-weight:bold">KEEP IT SECRET. KEEP IT THOUGHTFUL. KEEP IT MERRY.</div>
+    <div style="margin-top:7px;font-size:10px;color:#8a978a">A little Christmas magic from SEU D2C</div>
+    </td></tr></table></td></tr></table></body></html>"""
+
+def email_escape(value):
+    return html.escape(str(value or "Not provided"), quote=True)
+
+def email_row(label, value):
+    return f'<tr><td style="padding:11px 12px;border-bottom:1px solid #edf0e8;color:#728174;font-size:12px;width:34%;vertical-align:top">{label}</td><td style="padding:11px 12px;border-bottom:1px solid #edf0e8;color:#234b38;font-size:13px;line-height:1.55;font-weight:bold;white-space:pre-line">{email_escape(value)}</td></tr>'
+
 def send_assignment(person, recipient):
-    message = (
-        f"Hello {person['name']},\n\nYour Secret Santa recipient is:\n"
-        f"Name: {recipient['name']}\nDelivery address: {recipient['address'] or 'Not provided'}\n"
-        f"Interests: {recipient['interests'] or 'Not provided'}\nWishlist: {recipient['wishlist'] or 'Not provided'}\n"
-        f"Things to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\nPlease keep your assignment secret. Happy gifting!"
-    )
+    name = email_escape(person["name"])
+    content = f"""<p style="margin:0 0 8px;color:#607466;font-size:14px">Hello <strong style="color:#214d3a">{name}</strong>,</p>
+    <p style="margin:0 0 22px;color:#607466;font-size:14px;line-height:1.7">The moment is here. You've been matched with someone special for this year's gift exchange.</p>
+    <div style="background:#fff2df;border:1px solid #f0d7a9;border-radius:12px;padding:18px 20px;text-align:center;margin-bottom:20px">
+    <div style="font-size:10px;letter-spacing:2px;color:#a47b42;font-weight:bold">YOUR SECRET SANTA MATCH</div>
+    <div style="font-size:25px;line-height:1.3;color:#b84143;font-weight:bold;margin-top:8px">{email_escape(recipient['name'])}</div></div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e8ece3;border-radius:10px;overflow:hidden">{email_row("DELIVERY ADDRESS",recipient["address"])}{email_row("INTERESTS",recipient["interests"])}{email_row("WISHLIST",recipient["wishlist"])}{email_row("PLEASE AVOID",recipient["avoid_gifts"])}</table>
+    <p style="margin:22px 0 0;padding:14px 16px;background:#edf5ed;border-radius:9px;color:#37634a;font-size:12px;line-height:1.6">🎁 <strong>Keep the surprise alive.</strong> Your match is just for you. Don't reveal it before the big exchange!</p>"""
+    plain = f"Hello {person['name']},\n\nYour Secret Santa recipient is {recipient['name']}.\nDelivery address: {recipient['address'] or 'Not provided'}\nInterests: {recipient['interests'] or 'Not provided'}\nWishlist: {recipient['wishlist'] or 'Not provided'}\nThings to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\nPlease keep your assignment secret. Happy gifting!"
     response = requests.post("https://api.resend.com/emails",
         headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
-        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "Your Secret Santa assignment", "text": message},
+        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "🎁 Your SEU D2C Secret Santa match is here!", "text": plain,
+              "html": email_shell("Your Secret Santa match is here!", "A LITTLE CHRISTMAS SURPRISE", content, "Your private Secret Santa assignment from SEU D2C.")},
         timeout=20)
     if not response.ok:
         raise RuntimeError("Resend returned HTTP " + str(response.status_code))
@@ -126,15 +153,19 @@ def send_assignment(person, recipient):
 def send_feedback_invite(person):
     base_url = os.environ.get("APP_URL", "https://secret-santa-app-self-51f3.vercel.app").strip().rstrip("/")
     link = base_url + "/?feedback=" + person["feedback_token"]
-    message = (
-        f"Hello {person['name']},\n\nThe gift exchange is complete! We'd love to hear how your gift went.\n"
-        f"Share a quick, private rating here: {link}\n\n"
-        "Your feedback is recorded for the organiser and won't reveal anyone else's responses.\n"
-        "Thank you for being part of the exchange!"
-    )
+    name = email_escape(person["name"])
+    content = f"""<p style="margin:0 0 8px;color:#607466;font-size:14px">Hello <strong style="color:#214d3a">{name}</strong>,</p>
+    <p style="margin:0 0 20px;color:#607466;font-size:14px;line-height:1.7">The gifts have been exchanged and the festive magic has happened. Now we'd love to hear how your surprise went.</p>
+    <div style="background:#fff2df;border:1px solid #f0d7a9;border-radius:12px;padding:19px;text-align:center;margin-bottom:20px">
+    <div style="font-size:35px">🎄 🎁 ✨</div><div style="margin-top:10px;color:#214d3a;font-size:17px;font-weight:bold">Did your gift make you smile?</div>
+    <p style="margin:8px 0 0;color:#718174;font-size:12px;line-height:1.6">Rate your gift, thoughtfulness, wishlist match and delivery. It only takes a minute.</p></div>
+    <div style="text-align:center;margin:26px 0"><a href="{html.escape(link, quote=True)}" style="display:inline-block;background:#c84949;color:#fff8ec;text-decoration:none;padding:15px 25px;border-radius:8px;font-size:13px;font-weight:bold">RATE MY GIFT &nbsp; ♥</a></div>
+    <p style="margin:0;padding:13px 15px;background:#edf5ed;border-radius:9px;color:#37634a;font-size:11px;line-height:1.6">Your response is private and recorded for the organiser. This personal link can be used once.</p>"""
+    plain = f"Hello {person['name']},\n\nThe gift exchange is complete! We'd love to hear how your gift went.\nShare a quick, private rating here: {link}\n\nYour feedback is recorded for the organiser. Thank you for being part of the exchange!"
     response = requests.post("https://api.resend.com/emails",
         headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
-        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "How did your Secret Santa gift go?", "text": message},
+        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "💝 SEU D2C: How did your Secret Santa gift go?", "text": plain,
+              "html": email_shell("Did your gift make you smile?", "THE GIFT REVIEW", content, "Share your Secret Santa gift feedback with SEU D2C.")},
         timeout=20)
     if not response.ok:
         raise RuntimeError("Resend returned HTTP " + str(response.status_code))
