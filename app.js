@@ -204,6 +204,14 @@ document.querySelectorAll(".spark,.floating-note").forEach((item) => {
 
 // Verify a participant by matching their email to the registration row.
 let verifiedParticipantEmail = "";
+$("#assignment-lookup-form [name=email]").addEventListener("input", () => {
+  verifiedParticipantEmail = "";
+  $("#assignment-lookup-result").classList.add("hidden");
+  $("#feedback-section").classList.add("hidden");
+  $("#feedback-complete").classList.add("hidden");
+  $("#feedback-form").classList.remove("hidden");
+  showMessage($("#assignment-lookup-message"), "");
+});
 $("#assignment-lookup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget, button = $("#assignment-lookup-button");
