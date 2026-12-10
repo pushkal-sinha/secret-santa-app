@@ -33,8 +33,8 @@ def service_account_info():
     # Convert literal newline escapes and remove accidental wrapping characters.
     private_key = account["private_key"].strip().strip('"').strip("'")
     private_key = private_key.replace("\\n", "\n").replace("\\r", "")
-    if private_key.startswith("\\\\-----BEGIN"):
-        private_key = private_key[1:]
+    if private_key.startswith("\\") and private_key.lstrip("\\").startswith("-----BEGIN"):
+        private_key = private_key.lstrip("\\")
     account["private_key"] = private_key.strip()
     return account
 
