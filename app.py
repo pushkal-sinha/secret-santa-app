@@ -17,46 +17,44 @@ logger = logging.getLogger("secret_santa")
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
-:root { --cranberry:#a32638; --cranberry-dark:#7d1c2b; --pine:#123d32; --pine2:#205344; --gold:#d7ad63; --cream:#fbf7ef; --ink:#28372f; }
-.stApp { background:radial-gradient(ellipse at 8% 0%,#f5e3dc 0%,transparent 34%),linear-gradient(180deg,#fcf8f1 0%,#f5f0e6 100%); color:var(--ink); font-family:'DM Sans',sans-serif; }
-[data-testid="stHeader"] { background:transparent; }
-.block-container { max-width:1120px; padding:1.6rem 2.1rem 3.2rem; }
-h1,h2,h3 { color:var(--pine); font-family:'Playfair Display',serif; letter-spacing:-.025em; }
-p,label,.stMarkdown { color:var(--ink); }
-.christmas-top { height:9px; margin:0 0 22px; border-radius:0 0 12px 12px; background:repeating-linear-gradient(90deg,#a32638 0 28px,#e4bd75 28px 40px,#17483b 40px 68px); opacity:.9; }
-.hero { position:relative; overflow:hidden; min-height:310px; border-radius:27px; padding:38px 42px; margin:0 0 24px; background:linear-gradient(112deg,#10392f 0%,#1d5141 58%,#7e2634 125%); box-shadow:0 20px 48px rgba(22,57,46,.18); color:white; }
-.hero:before { content:""; position:absolute; inset:0; opacity:.18; background-image:radial-gradient(#fff 1px,transparent 1px); background-size:23px 23px; mask-image:linear-gradient(90deg,transparent 0%,black 100%); }
-.hero-grid { position:relative; z-index:1; display:grid; grid-template-columns:1.05fr .95fr; gap:14px; align-items:center; min-height:230px; }
-.hero-copy { max-width:560px; }
-.hero-kicker { color:#f1c98e; text-transform:uppercase; letter-spacing:.2em; font-size:10px; font-weight:700; margin-bottom:14px; }
-.hero-title { color:#fff; font-family:'Playfair Display',serif; font-size:clamp(36px,5vw,58px); line-height:1.02; font-weight:700; margin:0 0 13px; }
-.hero-sub { color:#e7eee7; font-size:14px; line-height:1.7; max-width:465px; margin:0; }
-.hero-note { display:inline-flex; align-items:center; gap:8px; margin-top:21px; padding:9px 13px; border:1px solid rgba(245,218,169,.38); border-radius:30px; color:#f8e5c3; font-size:11px; letter-spacing:.04em; background:rgba(255,255,255,.07); }
-.hero-art { width:100%; max-width:410px; justify-self:end; filter:drop-shadow(0 15px 20px rgba(0,0,0,.17)); }
-.intro-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:0 0 28px; }
-.intro-item { display:flex; align-items:center; gap:12px; padding:14px 16px; background:rgba(255,255,255,.72); border:1px solid #e9dfd0; border-radius:15px; }
-.intro-icon { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:12px; background:#f5e8df; font-size:18px; }
-.intro-label { color:#244538; font-size:12px; font-weight:700; }
-.intro-sub { color:#81877e; font-size:10px; margin-top:2px; }
-div[data-testid="stTabs"] button { font-weight:700; color:#65746b; padding:13px 18px; }
-div[data-testid="stTabs"] button[aria-selected="true"] { color:var(--cranberry); border-bottom-color:var(--cranberry); }
-div[data-testid="stForm"] { background:rgba(255,255,255,.92); border:1px solid #e9e1d6; border-radius:21px; padding:25px 27px 18px; box-shadow:0 10px 30px rgba(56,45,32,.055); }
-.stTextInput input,.stTextArea textarea { border-radius:11px; border:1px solid #dedbd2; background:#fffdfa; }
-.stTextInput input:focus,.stTextArea textarea:focus { border-color:#a32638; box-shadow:0 0 0 1px #a32638; }
-.stTextInput label,.stTextArea label { font-weight:600; color:#35483e; }
-div.stButton>button,div[data-testid="stFormSubmitButton"] button { background:var(--cranberry); color:white; border:0; border-radius:11px; padding:.68rem 1.15rem; font-weight:700; min-height:46px; transition:all .18s ease; }
-div.stButton>button:hover,div[data-testid="stFormSubmitButton"] button:hover { background:var(--cranberry-dark); color:white; transform:translateY(-1px); box-shadow:0 7px 16px rgba(169,40,58,.18); }
-div.stButton>button:disabled { background:#d9d1c9; color:#777; }
-div[data-testid="stMetric"] { background:white; border:1px solid #e9e1d6; border-radius:16px; padding:18px 20px; box-shadow:0 6px 18px rgba(56,45,32,.04); }
-div[data-testid="stMetricLabel"] { color:#68776d; font-weight:600; }
-div[data-testid="stMetricValue"] { color:var(--pine); font-family:'Playfair Display',serif; }
-div[data-testid="stAlert"] { border-radius:12px; }
-[data-testid="stDataFrame"] { border:1px solid #e9e1d6; border-radius:14px; overflow:hidden; }
-hr { border-color:#e7dfd3; }
-.footer-note { text-align:center; color:#7a847d; font-size:11px; padding:25px 0 0; }
-.section-intro { color:#758078; margin-top:-8px; margin-bottom:18px; }
-@media(max-width:720px) { .block-container{padding:1rem 1rem 2rem}.hero{padding:27px 23px;border-radius:20px}.hero-grid{grid-template-columns:1fr;min-height:auto}.hero-art{max-width:245px;margin:0 auto -10px}.hero-title{font-size:39px}.intro-strip{grid-template-columns:1fr;gap:8px}.intro-item{padding:10px 13px}div[data-testid="stForm"]{padding:17px 15px 12px} }
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap');
+:root{--red:#e83d4d;--deep:#a91f39;--green:#087f5b;--mint:#d8f5e7;--yellow:#ffd65a;--cream:#fff9e9;--ink:#263b35}
+.stApp{background:radial-gradient(circle at 8% 12%,#ffe2a6 0 5%,transparent 5.5%),radial-gradient(circle at 93% 34%,#c8f0dc 0 6%,transparent 6.5%),linear-gradient(135deg,#fff7df,#ffe9e5 52%,#e6f8eb);color:var(--ink);font-family:'Nunito',sans-serif}
+[data-testid="stHeader"]{background:transparent}.block-container{max-width:1120px;padding:1rem 1.4rem 3rem}
+h1,h2,h3{font-family:'Baloo 2',cursive!important;color:#145b45!important;letter-spacing:-.02em}
+p,label,.stMarkdown{color:var(--ink)}
+.festive-ribbon{height:14px;border-radius:30px;margin:3px 0 17px;background:repeating-linear-gradient(135deg,#e83d4d 0 18px,#fff2c4 18px 36px,#07966a 36px 54px);box-shadow:0 4px 0 #e9c98a}
+.hero{position:relative;overflow:hidden;border:4px solid white;border-radius:32px;padding:34px 38px;margin:0 0 18px;background:linear-gradient(115deg,#e83d4d 0%,#f45c57 53%,#ff9b55 100%);box-shadow:0 14px 0 rgba(174,44,53,.12),0 22px 45px rgba(110,56,39,.13);color:white}
+.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff 1.8px,transparent 2px);background-size:27px 27px;opacity:.22}
+.hero:after{content:"";position:absolute;width:230px;height:230px;border:28px solid rgba(255,231,143,.23);border-radius:50%;right:-80px;top:-110px}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:10px;align-items:center;min-height:245px}
+.hero-copy{max-width:560px}.hero-kicker{display:inline-block;background:#fff0b8;color:#a62b3d;padding:7px 13px;border-radius:30px;text-transform:uppercase;letter-spacing:.12em;font-size:10px;font-weight:900;margin-bottom:13px;box-shadow:0 3px 0 rgba(120,35,38,.12)}
+.hero-title{color:#fff!important;font-family:'Baloo 2',cursive;font-size:clamp(43px,6vw,68px);line-height:.95;font-weight:800;margin:0 0 14px;text-shadow:0 4px 0 rgba(140,31,46,.18)}
+.hero-sub{color:#fff9e9;font-size:15px;line-height:1.65;max-width:450px;margin:0;font-weight:700}
+.hero-note{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:10px 16px;border:2px dashed rgba(255,255,255,.8);border-radius:30px;color:#fff;background:rgba(139,26,49,.2);font-size:11px;font-weight:900;letter-spacing:.05em}
+.hero-art{width:100%;max-width:410px;justify-self:end;filter:drop-shadow(0 12px 10px rgba(105,30,34,.2))}
+.intro-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:0 0 24px}
+.intro-item{display:flex;align-items:center;gap:12px;padding:15px 16px;background:#fff;border:2px solid #f3d9a5;border-radius:19px;box-shadow:0 5px 0 #f1dfc1}
+.intro-item:nth-child(2){background:#e5f8ed;border-color:#b8e8ce;box-shadow:0 5px 0 #c7e8d3}.intro-item:nth-child(3){background:#fff0ef;border-color:#f5c8c7;box-shadow:0 5px 0 #f2d1cb}
+.intro-icon{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border-radius:15px;background:#ffedb5;font-size:23px;transform:rotate(-5deg)}
+.intro-item:nth-child(2) .intro-icon{background:#bcebd1;transform:rotate(5deg)}.intro-item:nth-child(3) .intro-icon{background:#ffd1cd}
+.intro-label{color:#145b45;font-size:13px;font-weight:900}.intro-sub{color:#758078;font-size:10px;margin-top:2px;font-weight:700}
+div[data-testid="stTabs"]{background:rgba(255,255,255,.7);padding:7px;border:2px solid white;border-radius:18px;margin-bottom:14px}
+div[data-testid="stTabs"] button{font-weight:900;color:#65746b;padding:12px 18px;border-radius:12px}
+div[data-testid="stTabs"] button[aria-selected="true"]{color:#fff;background:#087f5b;border-radius:12px}
+div[data-testid="stForm"]{background:#fff;border:2px solid #f0dcae;border-radius:24px;padding:24px 26px 18px;box-shadow:0 7px 0 #f0dfc2,0 14px 28px rgba(75,64,38,.06)}
+.stTextInput input,.stTextArea textarea{border-radius:13px;border:2px solid #e9e3d6;background:#fffdf7}
+.stTextInput input:focus,.stTextArea textarea:focus{border-color:#07966a;box-shadow:0 0 0 1px #07966a}
+.stTextInput label,.stTextArea label{font-weight:900;color:#315b4b}
+div.stButton>button,div[data-testid="stFormSubmitButton"] button{background:#087f5b;color:white;border:0;border-radius:14px;padding:.72rem 1.2rem;font-weight:900;min-height:48px;box-shadow:0 5px 0 #055e43;transition:all .15s}
+div.stButton>button:hover,div[data-testid="stFormSubmitButton"] button:hover{background:#06694c;color:white;transform:translateY(-2px);box-shadow:0 7px 0 #055e43}
+div.stButton>button:disabled{background:#cfcfc8;color:#777;box-shadow:none}
+div[data-testid="stMetric"]{background:#fff;border:2px solid #f0dcae;border-radius:18px;padding:17px 19px;box-shadow:0 5px 0 #f0dfc2}
+div[data-testid="stMetricLabel"]{color:#68776d;font-weight:800}div[data-testid="stMetricValue"]{color:#087f5b;font-family:'Baloo 2',cursive}
+div[data-testid="stAlert"]{border-radius:14px}[data-testid="stDataFrame"]{border:2px solid #f0dcae;border-radius:14px;overflow:hidden}
+hr{border-color:#efdcb5}.footer-note{text-align:center;color:#6e8175;font-size:12px;font-weight:800;padding:26px 0 0}
+.section-intro{color:#758078;margin-top:-8px;margin-bottom:18px;font-weight:700}
+@media(max-width:720px){.block-container{padding:.7rem .8rem 2rem}.hero{padding:24px 20px;border-radius:23px}.hero-grid{grid-template-columns:1fr;min-height:auto}.hero-art{max-width:245px;margin:0 auto -6px}.hero-title{font-size:48px}.intro-strip{grid-template-columns:1fr;gap:10px}.intro-item{padding:11px 13px}div[data-testid="stForm"]{padding:17px 14px 12px}div[data-testid="stTabs"] button{padding:9px 8px;font-size:12px}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -126,14 +124,14 @@ def get_people(sheet):
 
 
 st.markdown("""
-<div class="christmas-top"></div>
+<div class="festive-ribbon"></div>
 <div class="hero">
   <div class="hero-grid">
     <div class="hero-copy">
-      <div class="hero-kicker">✦ The most wonderful time of the year ✦</div>
-      <div class="hero-title">Give a little.<br>Feel a lot.</div>
-      <p class="hero-sub">A little mystery, a thoughtful surprise, and the joy of giving. Sign up for this year's Secret Santa and let the festive magic begin.</p>
-      <div class="hero-note">✧ &nbsp; GOOD GIFTS. GREAT MEMORIES. SECRET SMILES.</div>
+      <div class="hero-kicker">🎅 North Pole approved · Secret Santa season</div>
+      <div class="hero-title">Ho ho ho!<br>Let’s get gifting!</div>
+      <p class="hero-sub">Pick a name, spread some cheer, and make someone’s Christmas extra magical. Sign up and let the festive fun begin!</p>
+      <div class="hero-note">✧ &nbsp; BIG SURPRISES · HAPPY HEARTS · SECRET SMILES</div>
     </div>
     <svg class="hero-art" viewBox="0 0 440 300" role="img" aria-label="Illustration of a decorated Christmas tree with wrapped presents">
       <defs>
@@ -161,9 +159,9 @@ st.markdown("""
   </div>
 </div>
 <div class="intro-strip">
-  <div class="intro-item"><div class="intro-icon">🎄</div><div><div class="intro-label">Join the exchange</div><div class="intro-sub">Add your details and wish list</div></div></div>
-  <div class="intro-item"><div class="intro-icon">🎁</div><div><div class="intro-label">Get your secret match</div><div class="intro-sub">The organiser handles the draw</div></div></div>
-  <div class="intro-item"><div class="intro-icon">✨</div><div><div class="intro-label">Spread some cheer</div><div class="intro-sub">Your match arrives by email</div></div></div>
+  <div class="intro-item"><div class="intro-icon">🎄</div><div><div class="intro-label">Get on the nice list</div><div class="intro-sub">Tell us what makes you smile</div></div></div>
+  <div class="intro-item"><div class="intro-icon">🎁</div><div><div class="intro-label">Meet your mystery match</div><div class="intro-sub">The organiser makes the magic</div></div></div>
+  <div class="intro-item"><div class="intro-icon">✨</div><div><div class="intro-label">Make someone’s day</div><div class="intro-sub">Your secret arrives by email</div></div></div>
 </div>
 """, unsafe_allow_html=True)
 
