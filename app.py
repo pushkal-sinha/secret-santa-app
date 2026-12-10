@@ -1,8 +1,7 @@
 import random
-import smtplib
-from email.message import EmailMessage
 
 import gspread
+import requests
 import streamlit as st
 from google.oauth2.service_account import Credentials
 
@@ -20,6 +19,7 @@ div.stButton>button:hover {background:#8f1723;color:white}
 
 HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
 
+
 def get_sheet():
     credentials = Credentials.from_service_account_info(
         dict(st.secrets["gcp_service_account"]),
@@ -32,35 +32,42 @@ def get_sheet():
         raise RuntimeError("Unexpected spreadsheet columns. Expected: " + ", ".join(HEADERS))
     return sheet
 
+
 def send_assignment(email, giver, recipient):
     cfg = st.secrets["email"]
-    msg = EmailMessage()
-    msg["Subject"] = "Your Secret Santa assignment"
-    msg["From"] = cfg.get("sender", cfg["smtp_user"])
-    msg["To"] = email
-    msg.set_content(
+    api_key = cfg["resend_api_key"]
+    sender = cfg["sender"]
+    text = (
         f"Hello {giver},\n\nYour Secret Santa recipient is:\n"
         f"Name: {recipient['name']}\n"
         f"Delivery address: {recipient['address'] or 'Not provided'}\n"
         f"Interests: {recipient['interests'] or 'Not provided'}\n"
         f"Wishlist: {recipient['wishlist'] or 'Not provided'}\n"
         f"Things to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\n"
-        "Please keep your assignment secret. Happy gifting!")
-    with smtplib.SMTP(cfg["smtp_host"], int(cfg.get("smtp_port", 587)), timeout=25) as server:
-        server.starttls()
-        server.login(cfg["smtp_user"], cfg["smtp_password"])
-        server.send_message(msg)
+        "Please keep your assignment secret. Happy gifting!"
+    )
+    response = requests.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json={"from": sender, "to": [email], "subject": "Your Secret Santa assignment", "text": text},
+        timeout=30,
+    )
+    if not response.ok:
+        raise RuntimeError(f"Resend API error ({response.status_code}): {response.text[:500]}")
+
 
 def get_people(sheet):
     return sheet.get_all_records()
+
 
 st.title("Secret Santa")
 st.caption("A little holiday magic, organised simply.")
 
 try:
     sheet = get_sheet()
-except Exception:
-    st.error("The app is not configured. Please ask the organiser to check the setup instructions.")
+except Exception as exc:
+    st.error("The app is not configured. Please check the Streamlit secrets and Google Sheet access.")
+    st.caption(str(exc))
     st.stop()
 
 join_tab, admin_tab = st.tabs(["Join the exchange", "Organiser"])
@@ -116,7 +123,7 @@ with admin_tab:
                 else:
                     st.error("Could not create a valid draw.")
                     st.stop()
-                # Persist all assignments before sending email to prevent accidental redraws.
+                # Save the complete draw before sending any email, preventing accidental redraws.
                 for giver_idx, receiver_idx in enumerate(receivers):
                     sheet.update_cell(giver_idx + 2, 7, people[receiver_idx]["name"])
                     sheet.update_cell(giver_idx + 2, 8, "yes")
