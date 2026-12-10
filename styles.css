@@ -241,3 +241,17 @@ footer span{color:#9fb9a8}
 @media(prefers-reduced-motion:reduce){
   .snow::before{animation:none;will-change:auto;top:0;height:100%;background-size:150px 170px,240px 260px,320px 330px}
 }
+
+
+/* Mobile scroll stability: avoid fixed animated overlays on touch devices */
+@media (max-width: 768px), (pointer: coarse) {
+  .snow,
+  .snow::before,
+  .snow::after {
+    display: none !important;
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+}
