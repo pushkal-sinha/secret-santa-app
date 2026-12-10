@@ -128,8 +128,8 @@ def send_feedback_invite(person):
     link = base_url + "/?feedback=" + person["feedback_token"]
     message = (
         f"Hello {person['name']},\n\nThe gift exchange is complete! We'd love to hear how your gift went.\n"
-        f"Share a quick, private rating here: {link}\\n\\n"
-        "Your feedback is recorded for the organiser and won't reveal anyone else's responses.\\n"
+        f"Share a quick, private rating here: {link}\n\n"
+        "Your feedback is recorded for the organiser and won't reveal anyone else's responses.\n"
         "Thank you for being part of the exchange!"
     )
     response = requests.post("https://api.resend.com/emails",
