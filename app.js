@@ -131,6 +131,7 @@ async function loadParticipants() {
       card.append(name, email); if (details.textContent) card.append(details); list.append(card);
     });
     $("#draw-area").classList.toggle("hidden", result.drawn || people.length === 0); $("#confirm-draw").checked = false; $("#draw-button").disabled = true;
+    $("#reset-draw-area").classList.toggle("hidden", !result.drawn); $("#confirm-reset-draw").checked = false; $("#reset-draw-button").disabled = true;
     filterParticipants();
     if (result.drawn) { const done = document.createElement("div"); done.className = "empty-state"; done.textContent = "The draw is complete. Assignments have been saved. A second draw is disabled."; list.append(done); }
   } catch (error) {
@@ -150,6 +151,28 @@ $("#draw-button").addEventListener("click", async () => {
     await loadParticipants();
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
+});
+$("#confirm-reset-draw").addEventListener("change", (event) => {
+  $("#reset-draw-button").disabled = !event.target.checked;
+});
+$("#reset-draw-button").addEventListener("click", async () => {
+  if (!$("#confirm-reset-draw").checked || !window.confirm("Reset the current draw? This will invalidate every existing match and erase feedback invitations and responses. Participant registrations will remain."))
+    return;
+  const button = $("#reset-draw-button");
+  setBusy(button, true, "Resetting the draw…");
+  showMessage($("#reset-draw-message"), "");
+  try {
+    const result = await api("/api/admin/reset-draw", {
+      method: "POST",
+      body: JSON.stringify({ confirm: true })
+    });
+    await loadParticipants();
+    showMessage($("#draw-message"), result.message || "The draw has been reset. New registrations are open.", true);
+  } catch (error) {
+    showMessage($("#reset-draw-message"), error.message);
+  } finally {
+    setBusy(button, false);
+  }
 });
 function logout() { adminToken = ""; $("#admin-dashboard").classList.add("hidden"); $("#login-form").classList.remove("hidden"); $("#login-form").reset(); showMessage($("#login-message"), "You have signed out.", true); }
 $("#logout-button").addEventListener("click", logout);
