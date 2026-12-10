@@ -119,7 +119,6 @@ async function loadParticipants() {
     cachedParticipants = people;
     $("#participant-count").textContent = people.length; $("#draw-status").textContent = result.drawn ? "Complete" : "Not yet run"; list.replaceChildren();
     $("#feedback-admin").classList.toggle("hidden", !result.drawn);
-    $("#assignment-links-admin").classList.toggle("hidden", !result.drawn);
     $("#feedback-progress").textContent = (result.feedback_submitted || 0) + " of " + (result.feedback_total || people.length) + " feedback forms received";
     $("#feedback-invite-button").disabled = (result.feedback_invites_sent || 0) >= people.length;
     $("#feedback-invite-button").querySelector("span").textContent = result.feedback_invites_sent ? "Send remaining invitations" : "Send feedback invitations";
@@ -143,12 +142,12 @@ async function loadParticipants() {
 $("#refresh-button").addEventListener("click", loadParticipants);
 $("#confirm-draw").addEventListener("change", (event) => { $("#draw-button").disabled = !event.target.checked; });
 $("#draw-button").addEventListener("click", async () => {
-  if (!$("#confirm-draw").checked || !window.confirm("This draw is permanent. Save assignments and create private links for everyone?")) return;
+  if (!$("#confirm-draw").checked || !window.confirm("This draw is permanent. Are you sure you want to create the matches?")) return;
   const button = $("#draw-button"), message = $("#draw-message"); setBusy(button, true, "Making the matches…"); showMessage(message, "");
   try {
     const result = await api("/api/admin/draw", { method: "POST", body: JSON.stringify({ confirm: true }) });
     const failed = result.failed || [];
-    showMessage(message, "Draw saved. No emails were sent. Create private assignment links to share each match.", true);
+    showMessage(message, "Draw saved. Participants can now enter their registered email on the home page to view their match.", true);
     await loadParticipants();
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
@@ -214,4 +213,37 @@ document.querySelectorAll(".spark,.floating-note").forEach((item) => {
     ];
     showSecret(messages[Math.floor(Math.random() * messages.length)]);
   });
+});
+
+
+// Participant self-service match lookup. The API returns only the match
+// associated with the exact registered email supplied by the participant.
+$("#assignment-lookup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = $("#assignment-lookup-button");
+  const message = $("#assignment-lookup-message");
+  const resultBox = $("#assignment-lookup-result");
+  const email = String(new FormData(form).get("email") || "").trim().toLowerCase();
+  resultBox.classList.add("hidden");
+  showMessage(message, "");
+  setBusy(button, true, "Finding your match…");
+  try {
+    const data = await api("/api/assignment-lookup", {
+      method: "POST",
+      body: JSON.stringify({ email })
+    });
+    const recipient = data.recipient || {};
+    $("#assignment-recipient").textContent = recipient.name || "Not provided";
+    $("#assignment-address").textContent = recipient.address || "Not provided";
+    $("#assignment-interests").textContent = recipient.interests || "Not provided";
+    $("#assignment-wishlist").textContent = recipient.wishlist || "Not provided";
+    $("#assignment-avoid").textContent = recipient.avoid_gifts || "Not provided";
+    resultBox.classList.remove("hidden");
+    showMessage(message, "Your match is ready, " + (data.name || "there") + ".", true);
+  } catch (error) {
+    showMessage(message, error.message);
+  } finally {
+    setBusy(button, false);
+  }
 });
