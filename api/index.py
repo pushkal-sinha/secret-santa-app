@@ -9,16 +9,30 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("secret_santa_api")
 HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
 
-def env(name):
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise RuntimeError("Missing server environment variable: " + name)
-    return value
+def env(name, *fallback_names):
+    for key in (name, *fallback_names):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    raise RuntimeError("Missing server environment variable: " + name)
+
+def service_account_info():
+    raw_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
+    if raw_json:
+        return json.loads(raw_json)
+    fields = ["type", "project_id", "private_key_id", "private_key", "client_email",
+              "client_id", "auth_uri", "token_uri", "auth_provider_x509_cert_url",
+              "client_x509_cert_url"]
+    account = {key: os.environ[key] for key in fields if os.environ.get(key)}
+    missing = [key for key in fields if key not in account]
+    if missing:
+        raise RuntimeError("Missing Google service account fields: " + ", ".join(missing))
+    return account
 
 def get_sheet():
-    account = json.loads(env("GOOGLE_SERVICE_ACCOUNT_JSON"))
+    account = service_account_info()
     credentials = Credentials.from_service_account_info(account, scopes=["https://www.googleapis.com/auth/spreadsheets"])
-    sheet = gspread.authorize(credentials).open_by_key(env("GOOGLE_SHEET_ID")).sheet1
+    sheet = gspread.authorize(credentials).open_by_key(env("spreadsheet_id", "GOOGLE_SHEET_ID")).sheet1
     values = sheet.get_all_values()
     if not values:
         sheet.append_row(HEADERS)
@@ -33,7 +47,7 @@ def read_json(handler):
     return json.loads(handler.rfile.read(length).decode("utf-8"))
 
 def token_for_admin():
-    secret = env("ADMIN_SESSION_SECRET").encode()
+    secret = env("admin_session_secret", "ADMIN_SESSION_SECRET", "password", "ADMIN_PASSWORD").encode()
     payload = json.dumps({"admin": True, "exp": int(time.time()) + 21600}, separators=(",", ":")).encode()
     encoded = base64.urlsafe_b64encode(payload).decode().rstrip("=")
     signature = hmac.new(secret, encoded.encode(), hashlib.sha256).digest()
@@ -46,7 +60,7 @@ def is_admin(handler):
         return False
     try:
         encoded, supplied = header[7:].split(".", 1)
-        expected = base64.urlsafe_b64encode(hmac.new(env("ADMIN_SESSION_SECRET").encode(), encoded.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+        expected = base64.urlsafe_b64encode(hmac.new(env("admin_session_secret", "ADMIN_SESSION_SECRET", "password", "ADMIN_PASSWORD").encode(), encoded.encode(), hashlib.sha256).digest()).decode().rstrip("=")
         if not hmac.compare_digest(expected, supplied):
             return False
         payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
@@ -62,8 +76,8 @@ def send_assignment(person, recipient):
         f"Things to avoid: {recipient['avoid_gifts'] or 'Not provided'}\n\nPlease keep your assignment secret. Happy gifting!"
     )
     response = requests.post("https://api.resend.com/emails",
-        headers={"Authorization": "Bearer " + env("RESEND_API_KEY"), "Content-Type": "application/json"},
-        json={"from": env("RESEND_FROM"), "to": [person["email"]], "subject": "Your Secret Santa assignment", "text": message},
+        headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
+        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "Your Secret Santa assignment", "text": message},
         timeout=20)
     if not response.ok:
         raise RuntimeError("Resend returned HTTP " + str(response.status_code))
@@ -131,7 +145,7 @@ class handler(BaseHTTPRequestHandler):
         if path == "/api/admin/login":
             try:
                 supplied = str(data.get("password", ""))
-                if not hmac.compare_digest(supplied, env("ADMIN_PASSWORD")):
+                if not hmac.compare_digest(supplied, env("password", "ADMIN_PASSWORD")):
                     return respond(self, 401, {"error": "That password isn't correct."})
                 return respond(self, 200, {"token": token_for_admin()})
             except Exception:
