@@ -160,3 +160,6 @@ footer span{color:#9fb9a8}
   .section-heading h2{color:#fff4df}
   .section-heading p{color:#c4d2c6}
 }
+
+.tree-art.tree-wiggle{animation:treeWiggle .65s ease}
+@keyframes treeWiggle{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-3deg) scale(1.025)}45%{transform:rotate(3deg) scale(1.035)}70%{transform:rotate(-2deg) scale(1.02)}}
