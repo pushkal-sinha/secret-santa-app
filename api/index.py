@@ -367,6 +367,27 @@ class handler(BaseHTTPRequestHandler):
                 logger.exception("Feedback invitation process failed")
                 return respond(self, 500, {"error": "Could not send feedback invitations. Check the Vercel logs."})
 
+        if path == "/api/admin/reset-draw":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if not people or not any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
+                    return respond(self, 409, {"error": "There is no completed draw to reset."})
+                # Keep registrations (A:F), but clear assignments, draw flags,
+                # feedback invitations/responses, and assignment lookup data (G:S).
+                sheet.batch_clear([f"G2:S{len(people) + 1}"])
+                logger.warning("Draw reset by organiser; participant_count=%d", len(people))
+                return respond(self, 200, {
+                    "ok": True,
+                    "participants_preserved": len(people),
+                    "message": "The previous draw and its feedback data were cleared. Participants are still registered, and new registrations are open."
+                })
+            except Exception:
+                logger.exception("Draw reset failed")
+                return respond(self, 500, {"error": "The draw could not be reset. Check the organiser logs before trying again."})
+
         if path == "/api/admin/draw":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
