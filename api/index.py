@@ -89,6 +89,9 @@ def get_sheet():
         sheet.update(range_name="T1", values=[ACCESS_HEADERS])
     elif values[0] != HEADERS:
         raise RuntimeError("Google Sheet headers do not match the required columns")
+    current_headers = sheet.row_values(1)
+    if len(current_headers) < 20 or current_headers[19] != "access_code":
+        sheet.update(range_name="T1", values=[ACCESS_HEADERS])
     # Backfill codes for participants registered before this feature was added.
     existing = sheet.get_all_records()
     used_codes = {str(row.get("access_code", "")).strip() for row in existing if str(row.get("access_code", "")).strip()}
