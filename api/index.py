@@ -11,7 +11,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("secret_santa_api")
 BASE_HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
 FEEDBACK_HEADERS = ["feedback_token", "feedback_invite_sent", "feedback_submitted_at", "gift_loved", "gift_rating", "thoughtfulness_rating", "wishlist_match", "delivery_rating", "feedback_comments"]
-HEADERS = BASE_HEADERS + FEEDBACK_HEADERS
+ASSIGNMENT_HEADERS = ["assignment_token", "assigned_to_email"]
+HEADERS = BASE_HEADERS + FEEDBACK_HEADERS + ASSIGNMENT_HEADERS
 
 def env(name, *fallback_names):
     for key in (name, *fallback_names):
@@ -78,7 +79,11 @@ def get_sheet():
     if not values:
         sheet.append_row(HEADERS)
     elif values[0] == BASE_HEADERS:
-        sheet.update(range_name="I1:Q1", values=[FEEDBACK_HEADERS])
+        sheet.update(range_name="I1:S1", values=[FEEDBACK_HEADERS + ASSIGNMENT_HEADERS])
+    elif values[0] == BASE_HEADERS + FEEDBACK_HEADERS:
+        sheet.update(range_name="R1:S1", values=[ASSIGNMENT_HEADERS])
+    elif values[0] == BASE_HEADERS + FEEDBACK_HEADERS + ["assignment_token"]:
+        sheet.update(range_name="S1", values=[["assigned_to_email"]])
     elif values[0] != HEADERS:
         raise RuntimeError("Google Sheet headers do not match the required columns")
     return sheet
@@ -212,6 +217,26 @@ class handler(BaseHTTPRequestHandler):
             except Exception:
                 logger.exception("Could not validate feedback link")
                 return respond(self, 500, {"error": "Could not load the feedback form."})
+        if path == "/api/assignment":
+            token = parse_qs(parsed.query).get("token", [""])[0]
+            if not token:
+                return respond(self, 400, {"error": "This private assignment link is incomplete."})
+            try:
+                people = get_sheet().get_all_records()
+                person = next((p for p in people if p.get("assignment_token") and hmac.compare_digest(str(p.get("assignment_token")), token)), None)
+                if not person or str(person.get("drawn", "")).strip().lower() != "yes":
+                    return respond(self, 404, {"error": "This private assignment link is invalid. Ask the organiser for a fresh link."})
+                recipient_email = str(person.get("assigned_to_email", "")).strip().lower()
+                recipient = next((p for p in people if recipient_email and str(p.get("email", "")).strip().lower() == recipient_email), None)
+                if not recipient:
+                    return respond(self, 404, {"error": "This assignment could not be loaded. Please contact the organiser."})
+                return respond(self, 200, {
+                    "name": person.get("name", "there"),
+                    "recipient": {key: recipient.get(key, "") for key in ["name", "address", "interests", "wishlist", "avoid_gifts"]}
+                })
+            except Exception:
+                logger.exception("Could not validate private assignment link")
+                return respond(self, 500, {"error": "Could not load your Secret Santa match. Please try again."})
         if path == "/api/admin/participants":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
@@ -304,6 +329,45 @@ class handler(BaseHTTPRequestHandler):
                 logger.exception("Admin login configuration error")
                 return respond(self, 500, {"error": "Organiser login is not configured yet."})
 
+        if path == "/api/admin/assignment-links":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if not people or not any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
+                    return respond(self, 409, {"error": "The draw must be completed before creating assignment links."})
+                # Resolve every saved name to one unique participant before creating links.
+                resolved = []
+                for person in people:
+                    if str(person.get("drawn", "")).strip().lower() != "yes":
+                        return respond(self, 409, {"error": "The saved draw is incomplete. Contact the organiser before sharing links."})
+                    recipient_email = str(person.get("assigned_to_email", "")).strip().lower()
+                    if not recipient_email:
+                        matches = [candidate for candidate in people if
+                            str(candidate.get("name", "")).strip() == str(person.get("assigned_to", "")).strip()]
+                        if len(matches) != 1:
+                            return respond(self, 409, {"error": "A match name is not unique, so a private link cannot be safely created. Contact the organiser."})
+                        recipient_email = str(matches[0].get("email", "")).strip().lower()
+                    recipient = next((candidate for candidate in people if
+                        str(candidate.get("email", "")).strip().lower() == recipient_email), None)
+                    if not recipient:
+                        return respond(self, 409, {"error": "A saved match could not be resolved. Contact the organiser."})
+                    token = str(person.get("assignment_token", "")).strip() or secrets.token_urlsafe(32)
+                    resolved.append((token, recipient_email))
+                # Save tokens and recipient keys only; existing assignments are never changed.
+                sheet.update(range_name=f"R2:S{len(people) + 1}", values=[[token, email] for token, email in resolved])
+                base_url = os.environ.get("APP_URL", "https://secret-santa-app-self-51f3.vercel.app").strip().rstrip("/")
+                links = [{
+                    "name": person.get("name", "Participant"),
+                    "email": person.get("email", ""),
+                    "url": base_url + "/?match=" + token
+                } for person, (token, _) in zip(people, resolved)]
+                return respond(self, 200, {"ok": True, "links": links})
+            except Exception:
+                logger.exception("Could not create private assignment links")
+                return respond(self, 500, {"error": "Could not create assignment links. Please check the Vercel logs."})
+
         if path == "/api/admin/feedback-invite":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
@@ -353,10 +417,15 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 500, {"error": "Could not create a valid draw. Please try again."})
                 # Save every assignment in one sheet update before attempting any email.
                 updates = []
+                assignment_keys = []
                 for i in indices:
                     people[i]["feedback_token"] = secrets.token_urlsafe(32)
-                    updates.append([people[receivers[i]]["name"], "yes", people[i]["feedback_token"], ""])
+                    people[i]["assignment_token"] = secrets.token_urlsafe(32)
+                    recipient = people[receivers[i]]
+                    updates.append([recipient["name"], "yes", people[i]["feedback_token"], ""])
+                    assignment_keys.append([people[i]["assignment_token"], recipient["email"]])
                 sheet.update(range_name=f"G2:J{len(people) + 1}", values=updates)
+                sheet.update(range_name=f"R2:S{len(people) + 1}", values=assignment_keys)
                 logger.info("Draw saved before email delivery; participant_count=%d", len(people))
                 sent, failed = 0, []
                 with ThreadPoolExecutor(max_workers=8) as pool:
