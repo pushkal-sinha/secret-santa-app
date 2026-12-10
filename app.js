@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 let adminToken = "";
 let cachedParticipants = [];
+let feedbackEnabled = false;
 const profileFields = ["name", "email", "address", "interests", "wishlist", "avoid_gifts"];
 function updateProfileProgress() {
   const form = $("#registration-form");
@@ -30,6 +31,15 @@ async function api(path, options = {}) {
   let data; try { data = await response.json(); } catch { data = {}; }
   if (!response.ok) throw new Error(data.error || "Something went wrong. Please try again.");
   return data;
+}
+function setFeedbackAvailability(enabled) {
+  feedbackEnabled = Boolean(enabled);
+  $("#feedback-tab").classList.toggle("hidden", !feedbackEnabled);
+  if (!feedbackEnabled && !$("#feedback-panel").classList.contains("hidden")) activateTab("match");
+}
+async function refreshFeedbackAvailability() {
+  try { const status = await api("/api/feedback-status"); setFeedbackAvailability(status.enabled); }
+  catch (_) { setFeedbackAvailability(false); }
 }
 function activateTab(which) {
   const tabs = { join: ["join-tab", "join-panel"], match: ["match-tab", "match-panel"], feedback: ["feedback-tab", "feedback-panel"], admin: ["admin-tab", "admin-panel"] };
@@ -61,7 +71,9 @@ document.querySelectorAll(".interest-chip").forEach((chip) => chip.addEventListe
 $("#participant-search")?.addEventListener("input", filterParticipants);
 $("#join-tab").addEventListener("click", () => activateTab("join"));
 $("#match-tab").addEventListener("click", () => activateTab("match"));
-$("#feedback-tab").addEventListener("click", () => activateTab("feedback"));
+$("#feedback-tab").addEventListener("click", () => { if (feedbackEnabled) activateTab("feedback"); });
+window.addEventListener("focus", refreshFeedbackAvailability);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshFeedbackAvailability(); });
 $("#admin-tab").addEventListener("click", () => activateTab("admin"));
 $("#registration-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -96,6 +108,10 @@ async function loadParticipants() {
     cachedParticipants = people;
     $("#participant-count").textContent = people.length; $("#draw-status").textContent = result.drawn ? "Complete" : "Not yet run"; list.replaceChildren();
     $("#feedback-admin").classList.toggle("hidden", !result.drawn);
+    setFeedbackAvailability(result.feedback_enabled);
+    $("#feedback-availability-label").textContent = result.feedback_enabled ? "Feedback is open. Participants can submit it after verifying their registered email and 4-digit code." : "Feedback is currently closed. Enable it when you are ready for participants to respond.";
+    $("#feedback-toggle").textContent = result.feedback_enabled ? "Disable feedback" : "Enable feedback";
+    $("#feedback-toggle").disabled = !result.drawn;
     $("#feedback-progress").textContent = (result.feedback_submitted || 0) + " of " + (result.feedback_total || people.length) + " feedback forms received";
     if (!people.length) { const empty = document.createElement("div"); empty.className = "empty-state"; empty.textContent = "No registrations yet. The nice list is waiting!"; list.append(empty); }
     people.forEach((person, index) => {
@@ -116,6 +132,13 @@ async function loadParticipants() {
   }
 }
 $("#refresh-button").addEventListener("click", loadParticipants);
+$("#feedback-toggle").addEventListener("click", async () => {
+  const button = $("#feedback-toggle"), next = !feedbackEnabled;
+  setBusy(button, true, next ? "Enabling feedback…" : "Disabling feedback…");
+  try { await api("/api/admin/feedback-settings", { method: "POST", body: JSON.stringify({ enabled: next }) }); await loadParticipants(); }
+  catch (error) { showMessage($("#draw-message"), error.message); }
+  finally { setBusy(button, false); }
+});
 $("#confirm-draw").addEventListener("change", (event) => { $("#draw-button").disabled = !event.target.checked; });
 $("#draw-button").addEventListener("click", async () => {
   if (!$("#confirm-draw").checked || !window.confirm("This draw is permanent. Are you sure you want to create the matches?")) return;
@@ -244,13 +267,19 @@ $("#assignment-lookup-form").addEventListener("submit", async (event) => {
     $("#assignment-wishlist").textContent = recipient.wishlist || "Not provided";
     $("#assignment-avoid").textContent = recipient.avoid_gifts || "Not provided";
     resultBox.classList.remove("hidden");
-    if (data.feedback_submitted) {
-      $("#feedback-form").classList.add("hidden");
-      $("#feedback-complete").classList.remove("hidden");
+    setFeedbackAvailability(data.feedback_enabled);
+    if (data.feedback_enabled) {
+      if (data.feedback_submitted) {
+        $("#feedback-form").classList.add("hidden");
+        $("#feedback-complete").classList.remove("hidden");
+      }
+      $("#feedback-gate").classList.add("hidden");
+      $("#feedback-section").classList.remove("hidden");
+    } else {
+      $("#feedback-section").classList.add("hidden");
+      $("#feedback-gate").classList.remove("hidden");
     }
-    $("#feedback-gate").classList.add("hidden");
-    $("#feedback-section").classList.remove("hidden");
-    showMessage(message, "Email matched to your registration. Your match is ready, " + (data.name || "there") + ".", true);
+    showMessage(message, "Email matched to your registration. Your match is ready, " + (data.name || "there") + (data.feedback_enabled ? "." : ". Feedback will appear when the organiser enables it."), true);
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
@@ -269,3 +298,5 @@ $("#feedback-form").addEventListener("submit", async (event) => {
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
+
+refreshFeedbackAvailability();
