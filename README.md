@@ -7,7 +7,7 @@ A simple Streamlit Secret Santa app for groups of 20–50 people.
 - Password-protected organiser area.
 - Only the organiser can run the draw; participants cannot generate assignments.
 - Each participant is assigned exactly one other participant; no self-assignments.
-- Assignments are saved in Google Sheets before individual email notifications are sent.
+- Assignments are saved in Google Sheets before individual email notifications are sent through Resend.
 - Red-and-white interface.
 
 ## Requirements
@@ -22,19 +22,22 @@ Python 3.10 or newer (Python 3.11 recommended).
 
 ## Google Sheets setup
 1. Create a Google Cloud project and enable the Google Sheets API.
-2. Create a service account.
+2. Create a service account and download its JSON key.
 3. Create a Google spreadsheet and share it with the service-account email as an Editor.
-4. Add the service-account JSON fields to the `gcp_service_account` section in Streamlit secrets.
+4. Copy the JSON key fields into the `gcp_service_account` section in Streamlit secrets.
 5. Set `app.spreadsheet_name` to the exact spreadsheet title.
 
-## Email setup
-Configure SMTP credentials in Streamlit secrets. For Gmail, use a Google App Password, not your normal account password.
+## Resend email setup
+1. Create a Resend account and generate an API key with email-sending permission.
+2. Put the key in `email.resend_api_key` in Streamlit secrets. Never commit it to GitHub.
+3. Set `email.sender` to a sender address verified in Resend.
+4. Resend's onboarding sender is intended for testing and has recipient restrictions. To email all participants, verify a domain you control in Resend and use an address on that domain as the sender.
 
 ## Deploy
-Deploy this repository with Streamlit Community Cloud and add the same secrets in the app's deployment settings.
+Deploy this repository with Streamlit Community Cloud and add the secrets from your local `.streamlit/secrets.toml` in the app's **Advanced settings / Secrets** field.
 
 ## Important
 - Never commit real credentials, participant data, or a populated spreadsheet.
 - Google Sheets is the persistent data store.
 - The draw is permanent in this starter. Back up the spreadsheet before running it.
-- If email delivery fails after the draw, assignments remain saved. Do not rerun the draw; follow up securely with affected participants.
+- The draw is saved before email delivery. If email delivery fails, assignments remain saved; do not rerun the draw. Resolve the sender/API issue and arrange secure delivery for affected participants.
