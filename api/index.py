@@ -244,7 +244,7 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/api/assignment-lookup":
             email = str(data.get("email", "")).strip().lower()
-            if len(email) > 254 or not re.fullmatch(r"[^@\\s,;]+@[^@\\s,;]+\\.[^@\\s,;]+", email):
+            if len(email) > 254 or not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", email):
                 return respond(self, 400, {"error": "Enter the same email address you used to register."})
             try:
                 people = get_sheet().get_all_records()
@@ -264,6 +264,7 @@ class handler(BaseHTTPRequestHandler):
                 logger.info("Participant assignment lookup completed")
                 return respond(self, 200, {
                     "name": person.get("name", "there"),
+                    "feedback_submitted": bool(person.get("feedback_submitted_at")),
                     "recipient": {key: recipient.get(key, "") for key in ["name", "address", "interests", "wishlist", "avoid_gifts"]}
                 })
             except Exception:
@@ -272,18 +273,20 @@ class handler(BaseHTTPRequestHandler):
 
         if path == "/api/feedback":
             try:
-                token = str(data.get("token", "")).strip()
-                if not token:
-                    return respond(self, 400, {"error": "This feedback link is incomplete."})
+                email = str(data.get("email", "")).strip().lower()
+                if len(email) > 254 or not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", email):
+                    return respond(self, 400, {"error": "Enter the registered email address used to find your match."})
                 sheet = get_sheet()
                 people = sheet.get_all_records()
                 match = next(((row, p) for row, p in enumerate(people, start=2)
-                    if p.get("feedback_token") and hmac.compare_digest(str(p.get("feedback_token")), token)), None)
-                if not match or str(match[1].get("feedback_invite_sent", "")).lower() != "yes":
-                    return respond(self, 404, {"error": "This feedback link isn't valid yet."})
+                    if hmac.compare_digest(str(p.get("email", "")).strip().lower(), email)), None)
+                if not match:
+                    return respond(self, 404, {"error": "We couldn't find that registration. Verify your email in the match tab first."})
                 row_number, person = match
+                if str(person.get("drawn", "")).strip().lower() != "yes":
+                    return respond(self, 409, {"error": "Feedback is available after the organiser completes the draw."})
                 if person.get("feedback_submitted_at"):
-                    return respond(self, 409, {"error": "Your feedback has already been recorded. Thank you!"})
+                    return respond(self, 409, {"error": "Feedback has already been recorded for this registration."})
                 loved = str(data.get("gift_loved", "")).strip()
                 if loved not in ["Loved it", "It was okay", "Not for me"]:
                     return respond(self, 400, {"error": "Please choose how you felt about your gift."})
@@ -295,7 +298,9 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 400, {"error": "Please complete all four ratings from 1 to 5."})
                 comments = str(data.get("feedback_comments", "")).strip()[:1000]
                 submitted_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+                # K:Q on the participant's existing row stores timestamp, sentiment, four ratings, and comments.
                 sheet.update(range_name=f"K{row_number}:Q{row_number}", values=[[submitted_at, loved, *ratings, comments]])
+                logger.info("Participant feedback recorded in sheet row %d", row_number)
                 return respond(self, 200, {"ok": True, "message": "Your feedback has been saved. Thank you!"})
             except Exception:
                 logger.exception("Feedback submission failed")
