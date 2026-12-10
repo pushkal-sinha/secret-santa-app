@@ -208,3 +208,36 @@ footer span{color:#9fb9a8}
 @keyframes snowSway{from{margin-left:-12px}to{margin-left:15px}}
 .snow-paused .snow::before,.snow-paused .snow::after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.snow::before,.snow::after{animation:none;inset:0;background-size:120px 150px,210px 240px,290px 310px}}
+
+
+/* Performance-first snowfall: two lightweight compositor-only layers */
+.snow{
+  position:fixed;inset:0;height:100%;overflow:hidden;pointer-events:none;
+  z-index:8;opacity:.78;background:none;filter:none;contain:strict;
+}
+.snow::before{
+  content:"";position:absolute;left:-10%;top:-100%;width:120%;height:200%;
+  pointer-events:none;will-change:transform;background-repeat:repeat;
+  background-image:
+    radial-gradient(circle,rgba(255,255,255,.9) 0 1px,transparent 1.7px),
+    radial-gradient(circle,rgba(255,250,235,.85) 0 1.6px,transparent 2.4px),
+    radial-gradient(circle,rgba(255,255,255,.72) 0 2px,transparent 2.8px);
+  background-size:83px 101px,157px 181px,251px 269px;
+  background-position:13px 7px,49px 82px,111px 31px;
+  animation:snowfallSmooth 24s linear infinite;
+}
+.snow::after{display:none}
+.snow-two{opacity:.48}
+.snow-two::before{
+  background-size:119px 151px,211px 239px,293px 307px;
+  background-position:73px 41px,19px 117px,153px 9px;
+  animation-duration:36s;animation-delay:-17s;
+}
+@keyframes snowfallSmooth{
+  from{transform:translate3d(-1.5%,-50%,0)}
+  to{transform:translate3d(1.5%,0,0)}
+}
+.snow-paused .snow::before{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+  .snow::before{animation:none;will-change:auto;top:0;height:100%;background-size:150px 170px,240px 260px,320px 330px}
+}
