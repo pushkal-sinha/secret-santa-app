@@ -390,3 +390,20 @@ footer span{color:#9fb9a8}
 
 /* Subtle, reduced fairy lights: a single draped strand */
 .christmas-lights{position:fixed;inset:0 0 auto;height:42px;z-index:19;pointer-events:none;overflow:hidden}.light-top{position:absolute;left:5%;right:5%;top:0;height:40px;display:flex;justify-content:space-around;align-items:flex-start}.light-top:before{content:'';position:absolute;left:0;right:0;top:0;height:29px;border-top:1px solid rgba(83,91,65,.55);border-radius:0 0 50% 50% / 0 0 85% 85%}.light-top i{position:relative;z-index:1;margin-top:17px;width:7px;height:10px;border-radius:48% 48% 55% 55%;background:#f3c96a;box-shadow:0 0 5px rgba(243,201,106,.4);animation:quietTwinkle 3.5s ease-in-out infinite alternate}.light-top i:before{content:'';position:absolute;left:2px;top:-4px;width:3px;height:5px;background:#52695b;border-radius:2px 2px 0 0}.light-top i:nth-child(2n){margin-top:23px;background:#e9a09a;box-shadow:0 0 5px rgba(233,160,154,.35);animation-delay:-1.4s}.light-top i:nth-child(3n){margin-top:20px;background:#a9cfae;box-shadow:0 0 5px rgba(169,207,174,.35);animation-delay:-2.2s}@keyframes quietTwinkle{from{opacity:.72;filter:brightness(.92)}to{opacity:1;filter:brightness(1.08)}}@media(max-width:650px){.christmas-lights{height:32px}.light-top{left:8%;right:8%;height:30px}.light-top i{width:6px;height:8px;margin-top:13px}.light-top i:nth-child(2n){margin-top:18px}.light-top i:nth-child(3n){margin-top:15px}}@media(prefers-reduced-motion:reduce){.light-top i{animation:none;opacity:1}}
+
+
+/* Interactive Christmas corner characters */
+.cute-tree,.snow-shoveler{pointer-events:auto;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.cute-tree:focus-visible,.snow-shoveler:focus-visible{filter:drop-shadow(0 0 7px rgba(244,196,91,.9))}
+.cute-tree.is-popping{animation:treePop .42s ease}
+@keyframes treePop{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-13px) scale(1.06)}}
+.snow-shoveler.is-launching .santa-figure{animation:santaLaunch .72s ease-in-out}
+@keyframes santaLaunch{0%,100%{transform:translateY(0) rotate(0)}28%{transform:translateY(-13px) rotate(-7deg)}55%{transform:translateY(-7px) rotate(9deg)}}
+.firework-rocket{position:fixed;z-index:100;pointer-events:none;width:7px;height:14px;border-radius:50% 50% 2px 2px;background:linear-gradient(#fff6b8,#f2a63c);box-shadow:0 0 12px #ffc75d;animation:rocketRise .68s cubic-bezier(.2,.7,.25,1) forwards}
+@keyframes rocketRise{to{transform:translateY(-245px) scale(.55);opacity:.95}}
+.firework-burst{position:fixed;z-index:101;width:8px;height:8px;pointer-events:none}
+.firework-burst i{position:absolute;left:50%;top:50%;width:5px;height:13px;border-radius:5px;background:var(--spark-color);box-shadow:0 0 8px var(--spark-color);transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateY(-4px);animation:sparkFly .85s ease-out forwards}
+@keyframes sparkFly{to{transform:translate(-50%,-50%) rotate(var(--spark-angle)) translateY(-64px);opacity:0}}
+.popped-gift{position:fixed;z-index:101;left:0;top:0;font-size:25px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 3px #6a473655);animation:giftPop 1.15s cubic-bezier(.16,.75,.3,1) forwards}
+@keyframes giftPop{0%{opacity:0;transform:translate(0,0) scale(.35) rotate(-15deg)}12%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translate(var(--gift-x),var(--gift-y)) scale(1) rotate(var(--gift-rotate))}}
+@media(prefers-reduced-motion:reduce){.cute-tree.is-popping,.snow-shoveler.is-launching .santa-figure,.firework-rocket,.firework-burst i,.popped-gift{animation-duration:.01ms!important;animation-iteration-count:1!important}}
