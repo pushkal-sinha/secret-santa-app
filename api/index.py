@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json, logging, os, random, time
+import base64, hashlib, hmac, json, logging, os, random, re, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -128,13 +128,19 @@ class handler(BaseHTTPRequestHandler):
             try:
                 name = str(data.get("name", "")).strip()
                 email = str(data.get("email", "")).strip().lower()
-                if not name or len(name) > 100 or "@" not in email or len(email) > 254:
-                    return respond(self, 400, {"error": "Enter your name and a valid email address."})
+                # Email is the unique participant key. Reject lists and malformed addresses.
+                if not name or len(name) > 100 or len(email) > 254 or not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", email):
+                    return respond(self, 400, {"error": "Enter one valid email address only. Multiple email addresses aren't allowed."})
                 fields = {key: str(data.get(key, "")).strip()[:1000] for key in ["address", "interests", "wishlist", "avoid_gifts"]}
                 sheet = get_sheet()
                 people = sheet.get_all_records()
-                if any(str(p.get("email", "")).strip().lower() == email for p in people):
-                    return respond(self, 409, {"error": "This email address is already registered."})
+                registered_emails = {
+                    str(person.get("email", "")).strip().lower()
+                    for person in people
+                    if str(person.get("email", "")).strip()
+                }
+                if email in registered_emails:
+                    return respond(self, 409, {"error": "This email address is already registered. Each participant must use a unique email address."})
                 if any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
                     return respond(self, 409, {"error": "Registration is closed because the draw has happened."})
                 sheet.append_row([name, email, fields["address"], fields["interests"], fields["wishlist"], fields["avoid_gifts"], "", ""], value_input_option="RAW")
