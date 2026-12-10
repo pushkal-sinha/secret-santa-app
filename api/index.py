@@ -427,19 +427,9 @@ class handler(BaseHTTPRequestHandler):
                 sheet.update(range_name=f"G2:J{len(people) + 1}", values=updates)
                 sheet.update(range_name=f"R2:S{len(people) + 1}", values=assignment_keys)
                 logger.info("Draw saved before email delivery; participant_count=%d", len(people))
-                sent, failed = 0, []
-                with ThreadPoolExecutor(max_workers=8) as pool:
-                    futures = {pool.submit(send_assignment, people[i], people[receivers[i]]): i for i in indices}
-                    for future in as_completed(futures):
-                        index = futures[future]
-                        try:
-                            future.result()
-                            sent += 1
-                        except Exception:
-                            logger.exception("Assignment email failed for participant index %d", index)
-                            failed.append(people[index]["name"])
-                return respond(self, 200, {"ok": True, "total": len(people), "sent": sent, "failed": failed,
-                    "message": "The draw is saved. Do not run it again, even if some emails need attention."})
+                logger.info("Draw saved; email delivery skipped in favour of private assignment links; participant_count=%d", len(people))
+                return respond(self, 200, {"ok": True, "total": len(people), "sent": 0, "failed": [],
+                    "message": "The draw is saved. Create private assignment links to share each match securely."})
             except Exception:
                 logger.exception("Draw operation failed")
                 return respond(self, 500, {"error": "The draw could not be completed. Check Vercel function logs before retrying."})
