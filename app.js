@@ -300,3 +300,71 @@ $("#feedback-form").addEventListener("submit", async (event) => {
 });
 
 refreshFeedbackAvailability();
+
+
+// Small festive interactions in the bottom corners.
+function makeFirework() {
+  const santa = document.querySelector(".snow-shoveler");
+  if (!santa) return;
+  santa.classList.remove("is-launching");
+  void santa.offsetWidth;
+  santa.classList.add("is-launching");
+  const rect = santa.getBoundingClientRect();
+  const rocket = document.createElement("span");
+  rocket.className = "firework-rocket";
+  rocket.style.left = (rect.left + rect.width * .52) + "px";
+  rocket.style.top = (rect.top + 12) + "px";
+  document.body.append(rocket);
+  rocket.addEventListener("animationend", () => {
+    const burst = document.createElement("span");
+    burst.className = "firework-burst";
+    burst.style.left = rocket.style.left;
+    burst.style.top = (rect.top - 233) + "px";
+    const colors = ["#ffd166", "#ff6b6b", "#8ed6a5", "#8bc5ff", "#f5a6d8"];
+    for (let n = 0; n < 14; n++) {
+      const spark = document.createElement("i");
+      spark.style.setProperty("--spark-angle", (n * (360 / 14)) + "deg");
+      spark.style.setProperty("--spark-color", colors[n % colors.length]);
+      burst.append(spark);
+    }
+    document.body.append(burst);
+    rocket.remove();
+    burst.addEventListener("animationend", () => burst.remove(), { once: true });
+  }, { once: true });
+  window.setTimeout(() => { santa.classList.remove("is-launching"); }, 760);
+}
+function popTreeGifts() {
+  const tree = document.querySelector(".cute-tree");
+  if (!tree) return;
+  tree.classList.remove("is-popping");
+  void tree.offsetWidth;
+  tree.classList.add("is-popping");
+  const rect = tree.getBoundingClientRect();
+  const gifts = ["🎁", "🎀", "🎁", "🎁", "✨", "🎁"];
+  gifts.forEach((gift, index) => {
+    const item = document.createElement("span");
+    item.className = "popped-gift";
+    item.textContent = gift;
+    item.style.left = (rect.left + rect.width * .48) + "px";
+    item.style.top = (rect.top + rect.height * .56) + "px";
+    const spread = (index - 2.5) * 25;
+    item.style.setProperty("--gift-x", spread + "px");
+    item.style.setProperty("--gift-y", (-65 - (index % 3) * 23) + "px");
+    item.style.setProperty("--gift-rotate", ((index % 2 ? 1 : -1) * (12 + index * 5)) + "deg");
+    document.body.append(item);
+    item.addEventListener("animationend", () => item.remove(), { once: true });
+  });
+}
+function bindCornerInteraction(selector, action) {
+  const element = document.querySelector(selector);
+  if (!element) return;
+  element.addEventListener("click", action);
+  element.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  });
+}
+bindCornerInteraction(".snow-shoveler", makeFirework);
+bindCornerInteraction(".cute-tree", popTreeGifts);
