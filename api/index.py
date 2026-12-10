@@ -49,6 +49,10 @@ def service_account_info():
     account["token_uri"] = "https://oauth2.googleapis.com/token"
     return account
 
+def normalize_access_code(value):
+    code = str(value).strip()
+    return code.zfill(4) if code.isdigit() and len(code) <= 4 else code
+
 def get_sheet():
     account = service_account_info()
     credentials = Credentials.from_service_account_info(account, scopes=["https://www.googleapis.com/auth/spreadsheets"])
@@ -94,7 +98,7 @@ def get_sheet():
         sheet.update(range_name="T1", values=[ACCESS_HEADERS])
     # Backfill codes for participants registered before this feature was added.
     existing = sheet.get_all_records()
-    used_codes = {str(row.get("access_code", "")).strip() for row in existing if str(row.get("access_code", "")).strip()}
+    used_codes = {normalize_access_code(row.get("access_code", "")) for row in existing if str(row.get("access_code", "")).strip()}
     for row_number, person in enumerate(existing, start=2):
         if not str(person.get("access_code", "")).strip():
             if len(used_codes) >= 10000:
@@ -240,7 +244,7 @@ class handler(BaseHTTPRequestHandler):
                 return respond(self, 401, {"error": "Please sign in again."})
             try:
                 people = get_sheet().get_all_records()
-                safe = [{key: p.get(key, "") for key in HEADERS[:6] + ACCESS_HEADERS} for p in people]
+                safe = [{key: p.get(key, "") for key in HEADERS[:6]} | {"access_code": normalize_access_code(p.get("access_code", ""))} for p in people]
                 drawn = any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people)
                 invites_sent = sum(1 for p in people if str(p.get("feedback_invite_sent", "")).lower() == "yes")
                 feedback_count = sum(1 for p in people if p.get("feedback_submitted_at"))
@@ -270,7 +274,7 @@ class handler(BaseHTTPRequestHandler):
             try:
                 people = get_sheet().get_all_records()
                 person = next((p for p in people if hmac.compare_digest(str(p.get("email", "")).strip().lower(), email)), None)
-                if not person or not hmac.compare_digest(str(person.get("access_code", "")).strip(), access_code):
+                if not person or not hmac.compare_digest(normalize_access_code(person.get("access_code", "")), normalize_access_code(access_code)):
                     return respond(self, 404, {"error": "Email and registration code did not match. Check both details or contact the organiser if you have lost your code."})
                 if str(person.get("drawn", "")).strip().lower() != "yes":
                     return respond(self, 409, {"error": "The draw hasn't happened yet. Please check back after the organiser completes it."})
@@ -295,14 +299,17 @@ class handler(BaseHTTPRequestHandler):
         if path == "/api/feedback":
             try:
                 email = str(data.get("email", "")).strip().lower()
+                access_code = normalize_access_code(data.get("access_code", ""))
+                if not re.fullmatch(r"\d{4}", access_code):
+                    return respond(self, 400, {"error": "Enter your 4-digit registration code."})
                 if len(email) > 254 or not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", email):
                     return respond(self, 400, {"error": "Enter the registered email address used to find your match."})
                 sheet = get_sheet()
                 people = sheet.get_all_records()
                 match = next(((row, p) for row, p in enumerate(people, start=2)
                     if hmac.compare_digest(str(p.get("email", "")).strip().lower(), email)), None)
-                if not match:
-                    return respond(self, 404, {"error": "We couldn't find that registration. Verify your email in the match tab first."})
+                if not match or not hmac.compare_digest(normalize_access_code(match[1].get("access_code", "")), access_code):
+                    return respond(self, 404, {"error": "Email and registration code did not match. Verify both details in the match tab."})
                 row_number, person = match
                 if str(person.get("drawn", "")).strip().lower() != "yes":
                     return respond(self, 409, {"error": "Feedback is available after the organiser completes the draw."})
@@ -346,7 +353,7 @@ class handler(BaseHTTPRequestHandler):
                     return respond(self, 409, {"error": "This email address is already registered. Each participant must use a unique email address."})
                 if any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people):
                     return respond(self, 409, {"error": "Registration is closed because the draw has happened."})
-                used_codes = {str(person.get("access_code", "")).strip() for person in people if str(person.get("access_code", "")).strip()}
+                used_codes = {normalize_access_code(person.get("access_code", "")) for person in people if str(person.get("access_code", "")).strip()}
                 if len(used_codes) >= 10000:
                     return respond(self, 409, {"error": "No registration codes are available. Please contact the organiser."})
                 access_code = f"{secrets.randbelow(10000):04d}"
