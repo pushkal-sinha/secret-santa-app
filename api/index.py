@@ -20,11 +20,13 @@ def service_account_info():
     raw_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
     if raw_json:
         return json.loads(raw_json)
-    fields = ["type", "project_id", "private_key_id", "private_key", "client_email",
-              "client_id", "auth_uri", "token_uri", "auth_provider_x509_cert_url",
-              "client_x509_cert_url"]
-    account = {key: os.environ[key] for key in fields if os.environ.get(key)}
-    missing = [key for key in fields if key not in account]
+    # These are the core service-account fields. Certificate URL metadata is
+    # optional and is not needed to authenticate to Google Sheets.
+    required_fields = ["type", "project_id", "private_key_id", "private_key",
+                       "client_email", "client_id", "token_uri"]
+    optional_fields = ["auth_uri", "auth_provider_x509_cert_url", "client_x509_cert_url"]
+    account = {key: os.environ[key] for key in required_fields + optional_fields if os.environ.get(key)}
+    missing = [key for key in required_fields if key not in account]
     if missing:
         raise RuntimeError("Missing Google service account fields: " + ", ".join(missing))
     return account
