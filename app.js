@@ -82,7 +82,7 @@ $("#feedback-form").addEventListener("submit", async (event) => {
   } catch (error) { showMessage(message, error.message); }
   finally { setBusy(button, false); }
 });
-$("#participant-search").addEventListener("input", filterParticipants);
+$("#participant-search")?.addEventListener("input", filterParticipants);
 $("#join-tab").addEventListener("click", () => activateTab("join"));
 $("#admin-tab").addEventListener("click", () => activateTab("admin"));
 $("#registration-form").addEventListener("submit", async (event) => {
