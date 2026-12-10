@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json, logging, os, random, re, time, traceback
+import base64, hashlib, hmac, json, logging, os, random, re, secrets, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
@@ -7,7 +7,9 @@ from google.oauth2.service_account import Credentials
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("secret_santa_api")
-HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
+BASE_HEADERS = ["name", "email", "address", "interests", "wishlist", "avoid_gifts", "assigned_to", "drawn"]
+FEEDBACK_HEADERS = ["feedback_token", "feedback_invite_sent", "feedback_submitted_at", "gift_loved", "gift_rating", "thoughtfulness_rating", "wishlist_match", "delivery_rating", "feedback_comments"]
+HEADERS = BASE_HEADERS + FEEDBACK_HEADERS
 
 def env(name, *fallback_names):
     for key in (name, *fallback_names):
@@ -73,6 +75,8 @@ def get_sheet():
     values = sheet.get_all_values()
     if not values:
         sheet.append_row(HEADERS)
+    elif values[0] == BASE_HEADERS:
+        sheet.update(range_name="I1:Q1", values=[FEEDBACK_HEADERS])
     elif values[0] != HEADERS:
         raise RuntimeError("Google Sheet headers do not match the required columns")
     return sheet
@@ -119,6 +123,22 @@ def send_assignment(person, recipient):
     if not response.ok:
         raise RuntimeError("Resend returned HTTP " + str(response.status_code))
 
+def send_feedback_invite(person):
+    base_url = os.environ.get("APP_URL", "https://secret-santa-app-self-51f3.vercel.app").strip().rstrip("/")
+    link = base_url + "/?feedback=" + person["feedback_token"]
+    message = (
+        f"Hello {person['name']},\\n\\nThe gift exchange is complete! We'd love to hear how your gift went.\\n"
+        f"Share a quick, private rating here: {link}\\n\\n"
+        "Your feedback is recorded for the organiser and won't reveal anyone else's responses.\\n"
+        "Thank you for being part of the exchange!"
+    )
+    response = requests.post("https://api.resend.com/emails",
+        headers={"Authorization": "Bearer " + env("resend_api_key", "RESEND_API_KEY"), "Content-Type": "application/json"},
+        json={"from": env("sender", "RESEND_FROM"), "to": [person["email"]], "subject": "How did your Secret Santa gift go?", "text": message},
+        timeout=20)
+    if not response.ok:
+        raise RuntimeError("Resend returned HTTP " + str(response.status_code))
+
 def respond(handler, status, payload):
     body = json.dumps(payload, ensure_ascii=False).encode()
     handler.send_response(status)
@@ -139,6 +159,19 @@ class handler(BaseHTTPRequestHandler):
         path = "/api/" + route if route else parsed.path
         if path == "/api/health":
             return respond(self, 200, {"ok": True})
+        if path == "/api/feedback":
+            token = parse_qs(parsed.query).get("token", [""])[0]
+            if not token:
+                return respond(self, 400, {"error": "This feedback link is incomplete."})
+            try:
+                people = get_sheet().get_all_records()
+                person = next((p for p in people if p.get("feedback_token") and hmac.compare_digest(str(p.get("feedback_token")), token)), None)
+                if not person or str(person.get("feedback_invite_sent", "")).lower() != "yes":
+                    return respond(self, 404, {"error": "This feedback link isn't valid yet. Please use the link from your invitation email."})
+                return respond(self, 200, {"name": person.get("name", "there"), "submitted": bool(person.get("feedback_submitted_at"))})
+            except Exception:
+                logger.exception("Could not validate feedback link")
+                return respond(self, 500, {"error": "Could not load the feedback form."})
         if path == "/api/admin/participants":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
@@ -146,7 +179,10 @@ class handler(BaseHTTPRequestHandler):
                 people = get_sheet().get_all_records()
                 safe = [{key: p.get(key, "") for key in HEADERS[:6]} for p in people]
                 drawn = any(str(p.get("drawn", "")).strip().lower() == "yes" for p in people)
-                return respond(self, 200, {"participants": safe, "drawn": drawn})
+                invites_sent = sum(1 for p in people if str(p.get("feedback_invite_sent", "")).lower() == "yes")
+                feedback_count = sum(1 for p in people if p.get("feedback_submitted_at"))
+                return respond(self, 200, {"participants": safe, "drawn": drawn,
+                    "feedback_invites_sent": invites_sent, "feedback_submitted": feedback_count, "feedback_total": len(people)})
             except Exception:
                 logger.exception("Could not load participant list")
                 return respond(self, 500, {"error": "Could not load the participant list."})
@@ -160,6 +196,37 @@ class handler(BaseHTTPRequestHandler):
             data = read_json(self)
         except Exception:
             return respond(self, 400, {"error": "Please provide valid form data."})
+
+        if path == "/api/feedback":
+            try:
+                token = str(data.get("token", "")).strip()
+                if not token:
+                    return respond(self, 400, {"error": "This feedback link is incomplete."})
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                match = next(((row, p) for row, p in enumerate(people, start=2)
+                    if p.get("feedback_token") and hmac.compare_digest(str(p.get("feedback_token")), token)), None)
+                if not match or str(match[1].get("feedback_invite_sent", "")).lower() != "yes":
+                    return respond(self, 404, {"error": "This feedback link isn't valid yet."})
+                row_number, person = match
+                if person.get("feedback_submitted_at"):
+                    return respond(self, 409, {"error": "Your feedback has already been recorded. Thank you!"})
+                loved = str(data.get("gift_loved", "")).strip()
+                if loved not in ["Loved it", "It was okay", "Not for me"]:
+                    return respond(self, 400, {"error": "Please choose how you felt about your gift."})
+                try:
+                    ratings = [int(data.get(key, 0)) for key in ["gift_rating", "thoughtfulness_rating", "wishlist_match", "delivery_rating"]]
+                    if any(value < 1 or value > 5 for value in ratings):
+                        raise ValueError()
+                except (ValueError, TypeError):
+                    return respond(self, 400, {"error": "Please complete all four ratings from 1 to 5."})
+                comments = str(data.get("feedback_comments", "")).strip()[:1000]
+                submitted_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+                sheet.update(range_name=f"K{row_number}:Q{row_number}", values=[[submitted_at, loved, *ratings, comments]])
+                return respond(self, 200, {"ok": True, "message": "Your feedback has been saved. Thank you!"})
+            except Exception:
+                logger.exception("Feedback submission failed")
+                return respond(self, 500, {"error": "Your feedback couldn't be saved. Please try again."})
 
         if path == "/api/register":
             try:
@@ -197,6 +264,30 @@ class handler(BaseHTTPRequestHandler):
                 logger.exception("Admin login configuration error")
                 return respond(self, 500, {"error": "Organiser login is not configured yet."})
 
+        if path == "/api/admin/feedback-invite":
+            if not is_admin(self):
+                return respond(self, 401, {"error": "Please sign in again."})
+            try:
+                sheet = get_sheet()
+                people = sheet.get_all_records()
+                if not people or not any(str(p.get("drawn", "")).lower() == "yes" for p in people):
+                    return respond(self, 409, {"error": "Complete the draw before sending feedback invitations."})
+                pending = [(row, p) for row, p in enumerate(people, start=2) if p.get("feedback_token") and str(p.get("feedback_invite_sent", "")).lower() != "yes"]
+                sent, failed = 0, []
+                for row_number, person in pending:
+                    try:
+                        send_feedback_invite(person)
+                        sheet.update(range_name=f"J{row_number}", values=[["yes"]])
+                        sent += 1
+                    except Exception:
+                        logger.exception("Feedback invitation failed for participant row %d", row_number)
+                        failed.append(person.get("name", "Participant"))
+                return respond(self, 200, {"ok": True, "sent": sent, "failed": failed,
+                    "message": "Feedback invitations sent. Failed invitations can be retried without resending successful ones."})
+            except Exception:
+                logger.exception("Feedback invitation process failed")
+                return respond(self, 500, {"error": "Could not send feedback invitations. Check the Vercel logs."})
+
         if path == "/api/admin/draw":
             if not is_admin(self):
                 return respond(self, 401, {"error": "Please sign in again."})
@@ -215,8 +306,11 @@ class handler(BaseHTTPRequestHandler):
                 else:
                     return respond(self, 500, {"error": "Could not create a valid draw. Please try again."})
                 # Save every assignment in one sheet update before attempting any email.
-                updates = [[people[receivers[i]]["name"], "yes"] for i in indices]
-                sheet.update(range_name=f"G2:H{len(people) + 1}", values=updates)
+                updates = []
+                for i in indices:
+                    people[i]["feedback_token"] = secrets.token_urlsafe(32)
+                    updates.append([people[receivers[i]]["name"], "yes", people[i]["feedback_token"], ""])
+                sheet.update(range_name=f"G2:J{len(people) + 1}", values=updates)
                 logger.info("Draw saved before email delivery; participant_count=%d", len(people))
                 sent, failed = 0, []
                 with ThreadPoolExecutor(max_workers=8) as pool:
