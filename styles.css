@@ -255,3 +255,31 @@ footer span{color:#9fb9a8}
     will-change: auto !important;
   }
 }
+
+
+/* Private assignment links and recipient view */
+.assignment-links-admin{display:grid;gap:12px;padding:18px;margin:0 0 18px;background:linear-gradient(115deg,#e4f2e5,#fff2d9);border:1px solid #d8e4d3;border-radius:12px}
+.assignment-links-admin>div:first-child strong{display:block;margin:5px 0;color:#073f2d;font:600 18px Fredoka}
+.assignment-links-admin p{font-size:11px;line-height:1.55;color:#65796b;margin:4px 0 0}
+.assignment-link-list{display:grid;gap:8px}
+.assignment-link-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;background:#fffdf8;border:1px solid #e6e0d2;border-radius:9px}
+.assignment-link-person{min-width:0;display:grid;gap:3px}
+.assignment-link-person strong{font-size:12px;color:#174b34}
+.assignment-link-person small{font-size:10px;color:#849084;overflow-wrap:anywhere}
+.assignment-link-item button{flex-shrink:0;border:1px solid #d7c39b;border-radius:8px;background:#fff6e4;color:#8c552e;padding:9px 11px;font:700 10px "DM Sans";cursor:pointer}
+.assignment-view{min-height:calc(100vh - 90px);display:grid;place-items:center;padding:28px 16px;position:relative;z-index:2}
+.assignment-card{width:min(100%,620px);padding:38px 34px;background:#fffaf0;border:1px solid #e8d6b5;border-radius:22px;box-shadow:0 25px 70px #0005;text-align:center;color:#173c2d}
+.assignment-sparkles{color:#c99a4d;letter-spacing:4px;font-size:13px}
+.assignment-gift{font-size:54px;margin:15px 0}
+.assignment-card h1{font:600 42px/.98 Fredoka;color:#073f2d;margin:15px 0}
+.assignment-card>p{font-size:13px;line-height:1.7;color:#718174}
+.assignment-details{margin-top:22px;text-align:left}
+.assignment-label{display:block;text-align:center;font-size:10px;font-weight:800;letter-spacing:2px;color:#a47b42}
+.assignment-details>strong{display:block;text-align:center;margin:9px 0 22px;font:600 30px Fredoka;color:#c13b36}
+.assignment-info{display:grid;gap:0;border:1px solid #e8ece3;border-radius:12px;overflow:hidden}
+.assignment-info>div{padding:14px 16px;border-bottom:1px solid #edf0e8}
+.assignment-info>div:last-child{border-bottom:0}
+.assignment-info span{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#8a978a}
+.assignment-info p{white-space:pre-wrap;font-size:13px;line-height:1.6;color:#234b38;margin:5px 0 0}
+.assignment-reminder{margin:18px 0 0!important;padding:14px;background:#edf5ed;border-radius:9px;color:#37634a!important;font-weight:600}
+@media(max-width:600px){.assignment-card{padding:30px 20px}.assignment-card h1{font-size:36px}.assignment-link-item{align-items:flex-start}.assignment-link-item button{padding:8px}}
